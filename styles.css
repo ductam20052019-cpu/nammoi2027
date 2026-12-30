@@ -16,6 +16,7 @@
   --cream:#fff7e8;
   --pink:#f5a9c8;
   --muted:#c8bfdc;
+  --visor:#a8f3f2;
   --display:Playfair, Georgia, serif;
   --body:Vietnam, system-ui, sans-serif;
   color-scheme:dark;
@@ -76,6 +77,11 @@ em {font-weight:400;color:var(--gold)}
 }
 .gold-button:hover {transform:translateY(-2px);box-shadow:0 8px 32px #f3c77854}
 .gold-button span {font-size:1.3em;line-height:1}
+.gold-button,.pill {letter-spacing:.01em}
+.gold-button:focus-visible,.pill:focus-visible {outline:2px solid var(--visor);outline-offset:4px;box-shadow:0 0 0 6px #a8f3f226}
+/* Let fireworks lead: calmer CTA while celebrating. */
+.celebrating .celebration .gold-button {background:linear-gradient(114deg,#fff1cfe6,#f5d78ed9);box-shadow:0 4px 18px #0a061a80}
+.celebrating .celebration .pill {background:#110d24b3;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .sound {min-width:44px;padding-inline:.67rem;min-height:44px;gap:.55rem;color:#efe0fc}
 .sound svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .muted-mark,.sound[aria-pressed=false] .waves {display:none}
@@ -85,7 +91,7 @@ em {font-weight:400;color:var(--gold)}
 #chapter {white-space:nowrap}
 #chapter span {color:var(--gold)}
 #chapter b {font-weight:400;margin-inline:.2em;color:#8f80a8}
-#chapter-name {text-align:right;line-height:1.35}
+#chapter-name {text-align:right;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .chapter-track {display:flex;gap:4px}
 .chapter-track i {width:9px;height:2px;border-radius:2px;background:#e0c5ff36}
 .chapter-track i.done {background:#f5d78e7d}
@@ -175,8 +181,11 @@ h2 {font:400 clamp(2.05rem,6vw,4.2rem)/1.12 var(--display);letter-spacing:-.04em
 }
 .dialogue-star {color:var(--gold);font:1.25rem/1.35 Georgia}
 #greeting-hook {font-weight:600;color:var(--cream);margin-bottom:2px}
-#greeting {min-height:2.9em;white-space:pre-line}
-.typing.running::after {content:"";display:inline-block;height:.95em;width:1px;margin-left:3px;vertical-align:-.13em;background:var(--gold);animation:cursor 1s step-end infinite}
+/* Reserve room for the whole typed greeting so the CTA never shifts. */
+#greeting {min-height:calc(4 * 1.5em);line-height:1.5;white-space:pre-line}
+.intro-dialogue {border-image:linear-gradient(180deg,var(--gold),var(--visor) 120%) 1;border-left-width:2px;box-shadow:0 10px 30px #07051560;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.dialogue-star {text-shadow:0 0 10px #f5d78e90}
+.typing.running::after {content:"";display:inline-block;height:.95em;width:2px;margin-left:3px;vertical-align:-.13em;background:var(--visor);box-shadow:0 0 6px var(--visor);animation:cursor 1s step-end infinite}
 @keyframes cursor {50%{opacity:0}}
 .mascot-name {display:none}
 
@@ -315,7 +324,9 @@ progress::-moz-progress-bar {background:linear-gradient(90deg,#bd75c4,#ffd693)}
 @keyframes lantern-launch {70%{opacity:.9}100%{transform:translate(38px,-235px) rotate(13deg) scale(.28);opacity:0}}
 #wish-form {display:grid;justify-items:center;gap:9px;width:min(100%,420px)}
 #wish-form label {font-size:.85rem;color:#f9e9fc}
-textarea,.share-link {width:100%;border:1px solid #edc7ff64;background:#100c27d9;color:var(--cream);border-radius:11px;padding:10px 12px;resize:vertical;line-height:1.45;font-size:1rem}
+textarea:focus-visible,.share-link:focus-visible {outline:2px solid var(--visor);outline-offset:2px;border-color:transparent}
+textarea::placeholder {color:#b5aacb}
+textarea,.share-link {width:100%;scroll-margin-block:96px;border:1px solid #edc7ff64;background:#100c27d9;color:var(--cream);border-radius:11px;padding:10px 12px;resize:vertical;line-height:1.45;font-size:1rem}
 #wish-status {font-size:.77rem;color:var(--gold);min-height:1.25em}
 #wish-next {margin-top:-3px}
 .final {justify-content:flex-end;padding-bottom:51px}
@@ -325,6 +336,19 @@ textarea,.share-link {width:100%;border:1px solid #edc7ff64;background:#100c27d9
 .share-link {max-width:460px}
 .final .actions {margin-top:5px}
 
+@media (min-width:371px) and (max-width:849px) {
+  .intro-dialogue {font-size:.8rem}
+}
+@media (min-width:560px) and (max-width:849px) {
+  #greeting {min-height:calc(3 * 1.5em)}
+}
+/* Short phones (e.g. 320x568): tighten Tiny and spacing so the reserved greeting still fits. */
+@media (max-width:559px) and (max-height:700px) {
+  .scene.intro {padding-top:22px;padding-bottom:18px}
+  .intro h1 {margin:8px auto 10px}
+  .tiny-set {width:min(56%,200px);top:120px}
+  .intro-dialogue {margin-top:clamp(150px,47vw,200px);margin-bottom:12px}
+}
 @media (max-width:559px) {
   .sky::after {background-image:url("./assets/images/night-lake-mobile.webp");background-position:58% center}
 }
@@ -356,7 +380,8 @@ textarea,.share-link {width:100%;border:1px solid #edc7ff64;background:#100c27d9
   .kicker {font-size:.67rem;letter-spacing:.23em}
   .intro .kicker,.charge .kicker {justify-content:flex-start}
   .intro .kicker span:first-child {display:none}
-  .intro-dialogue {margin:0 0 25px;padding:11px 13px;font-size:.85rem;min-height:84px}
+  .intro-dialogue {margin:0 0 25px;padding:11px 13px;font-size:.88rem;min-height:84px;width:min(100%,460px)}
+  #greeting {min-height:calc(2 * 1.5em)}
   .gold-button {min-height:48px;padding-inline:1.48rem}
   .mascot-name {display:block;position:absolute;bottom:9.5%;left:73%;transform:translateX(-50%);color:var(--gold);font:italic 1rem var(--display);letter-spacing:.21em;white-space:nowrap}
   .mascot-name span {margin-left:5px;color:#efe2ff}
