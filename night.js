@@ -2,17 +2,72 @@ const TAU = Math.PI * 2;
 const random = (min, max) => min + Math.random() * (max - min);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
+function makeGlowSprite(color, coreWhite = false) {
+  const size = 64;
+  const sprite = document.createElement('canvas');
+  sprite.width = size;
+  sprite.height = size;
+  const ctx = sprite.getContext('2d');
+  if (!ctx) return null;
+  const half = size / 2;
+  const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+  if (coreWhite) {
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.18, color);
+  } else {
+    grad.addColorStop(0, color);
+  }
+  grad.addColorStop(0.45, `${color}66`);
+  grad.addColorStop(0.78, `${color}18`);
+  grad.addColorStop(1, `${color}00`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  return sprite;
+}
+
+function normalizeHex(color) {
+  if (typeof color !== 'string') return '#fff7e8';
+  const trimmed = color.trim();
+  if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed;
+  if (/^#[0-9a-f]{3}$/i.test(trimmed)) {
+    return `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`;
+  }
+  return '#fff7e8';
+}
+
 export class NightEffects {
   constructor(canvas, reduced, palette) {
     this.canvas = canvas;
     this.context = canvas.getContext('2d');
     this.reduced = reduced;
     this.lite = matchMedia('(pointer: coarse)').matches || navigator.hardwareConcurrency <= 4;
-    this.palette = [palette.gold, palette.pink, '#b79df9', '#a7daff', palette.cream];
-    this.stars = Array.from({ length: this.lite ? 56 : 111 }, () => ({
-      x: Math.random(), y: Math.random(), phase: random(0, TAU),
-      size: random(.4, 1.45), light: random(.23, .81),
-    }));
+    this.palette = [
+      normalizeHex(palette.gold),
+      normalizeHex(palette.pink),
+      '#b79df9',
+      '#a7daff',
+      normalizeHex(palette.cream),
+    ];
+    this.glows = new Map();
+    for (const hex of [...this.palette, '#ffbe73']) {
+      this.glows.set(hex, makeGlowSprite(hex, false));
+      this.glows.set(`${hex}:core`, makeGlowSprite(hex, true));
+    }
+
+    this.stars = Array.from({ length: this.lite ? 56 : 114 }, (_, i) => {
+      const hero = i % (this.lite ? 8 : 7) === 0;
+      return {
+        x: Math.random(),
+        y: Math.random(),
+        phase: random(0, TAU),
+        speed: random(0.85, 1.75),
+        size: hero ? random(1.25, 1.85) : random(0.45, 1.3),
+        light: hero ? random(0.58, 0.94) : random(0.22, 0.76),
+        color: hero ? this.palette[i % 2 === 0 ? 0 : 3] : this.palette[4],
+        hero,
+      };
+    });
+
     this.bits = [];
     this.rockets = [];
     this.bursts = [];
@@ -20,12 +75,14 @@ export class NightEffects {
     this.frame = 0;
     this.last = 0;
     this.clock = 0;
-    this.nextMeteor = 3;
+    this.nextMeteor = 2.6;
     this.meteor = null;
     this.trail = null;
     this.morph = null;
+    this.shellIndex = 0;
     this.w = 0;
     this.h = 0;
+
     this.frameLoop = this.frameLoop.bind(this);
     this.resize = this.resize.bind(this);
     this.sync = this.sync.bind(this);
@@ -51,15 +108,42 @@ export class NightEffects {
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
     this.context.setTransform(this.canvas.width / w, 0, 0, this.canvas.height / h, 0, 0);
+
     if (this.morph) {
-      for (const p of this.morph.points) {
-        p.x *= w / oldWidth;
-        p.tx *= w / oldWidth;
-        p.y *= h / oldHeight;
-        p.ty *= h / oldHeight;
+      const sx = w / oldWidth;
+      const sy = h / oldHeight;
+      if (this.morph.forming && this.morph.element?.isConnected) {
+        this.retargetMorph(sx, sy);
+      } else {
+        for (const p of this.morph.points) {
+          p.x *= sx;
+          p.tx *= sx;
+          p.y *= sy;
+          p.ty *= sy;
+        }
       }
     }
     this.sync();
+  }
+
+  retargetMorph(sx = 1, sy = 1) {
+    const m = this.morph;
+    if (!m || !m.forming || !m.element?.isConnected) return;
+    const next = this.yearPoints(m.element, m.numeral);
+    if (!next.length) return;
+    m.anchor = this.textCenter(m.element);
+    const len = next.length;
+    for (let i = 0; i < m.points.length; i++) {
+      const p = m.points[i];
+      const target = next[Math.min(len - 1, Math.floor(i * len / m.points.length))];
+      const dx = (p.x - p.tx) * sx;
+      const dy = (p.y - p.ty) * sy;
+      p.tx = target.x;
+      p.ty = target.y;
+      p.x = target.x + dx;
+      p.y = target.y + dy;
+      p.edge = target.edge;
+    }
   }
 
   sync() {
@@ -95,140 +179,364 @@ export class NightEffects {
     return this.relative(rect.left + rect.width / 2, rect.top + rect.height / 2);
   }
 
+  textBox(element) {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const textRect = range.getBoundingClientRect();
+    return textRect.width > 0 && textRect.height > 0 ? textRect : element.getBoundingClientRect();
+  }
+
+  textCenter(element) {
+    const box = this.textBox(element);
+    return this.relative(box.left + box.width / 2, box.top + box.height / 2);
+  }
+
+  drawGlow(ctx, color, x, y, radius, alpha, core = false) {
+    if (alpha <= 0.004 || radius <= 0.5) return;
+    const key = core ? `${color}:core` : color;
+    const sprite = this.glows.get(key) || this.glows.get(this.palette[0]);
+    if (!sprite) return;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sprite, x - radius, y - radius, radius * 2, radius * 2);
+  }
+
   sparks(x, y, amount = 10, power = 1) {
     if (this.reduced.matches || !this.context) return;
     for (let i = 0; i < amount; i++) {
       const angle = random(0, TAU);
-      const speed = random(30, 150) * power;
+      const speed = random(34, 158) * power;
       this.bits.push({
-        x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 23,
-        life: random(.3, .9), age: 0, color: this.palette[i % 5], size: random(.8, 2.4), kind: 'spark',
+        x, y,
+        px: x, py: y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 26,
+        drag: 1.9,
+        gravity: 88,
+        life: random(0.32, 0.92),
+        age: 0,
+        color: this.palette[i % 5],
+        size: random(0.85, 2.35),
+        kind: 'spark',
       });
     }
   }
 
   yearPoints(element, numeral) {
     const scratch = document.createElement('canvas');
-    const rect = element.getBoundingClientRect();
+    const textRect = this.textBox(element);
+    const canvasRect = this.canvas.getBoundingClientRect();
     const style = getComputedStyle(element);
     const size = parseFloat(style.fontSize);
+    if (!size || !this.w || !this.h) return [];
     const spacing = parseFloat(style.letterSpacing) || 0;
-    scratch.width = Math.ceil(size * 3.5);
-    scratch.height = Math.ceil(size * 1.4);
+    scratch.width = Math.max(32, Math.ceil(size * 3.6));
+    scratch.height = Math.max(32, Math.ceil(size * 1.85));
     const ctx = scratch.getContext('2d', { willReadFrequently: true });
     if (!ctx) return [];
-    ctx.font = `${size}px ${style.fontFamily}`;
+
+    ctx.font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
     ctx.fillStyle = '#fff';
     ctx.textBaseline = 'alphabetic';
-    const width = ctx.measureText(numeral).width + spacing * (numeral.length - 1);
-    let nextX = (scratch.width - width) / 2;
-    for (const digit of numeral) {
-      ctx.fillText(digit, nextX, size);
-      nextX += ctx.measureText(digit).width + spacing;
+    const drawBaselineY = Math.ceil(size * 1.16);
+
+    let metrics;
+    if ('letterSpacing' in ctx) {
+      ctx.letterSpacing = style.letterSpacing;
+      metrics = ctx.measureText(numeral);
+      const measuredW = metrics.width;
+      const trimmedW = measuredW - spacing;
+      const effectiveW = Math.abs(measuredW - textRect.width) <= Math.abs(trimmedW - textRect.width)
+        ? measuredW
+        : trimmedW;
+      ctx.fillText(numeral, (scratch.width - effectiveW) / 2, drawBaselineY);
+    } else {
+      metrics = ctx.measureText(numeral);
+      let manualW = spacing * (numeral.length - 1);
+      for (const digit of numeral) manualW += ctx.measureText(digit).width;
+      const withTrailing = manualW + spacing;
+      const effectiveW = Math.abs(withTrailing - textRect.width) < Math.abs(manualW - textRect.width)
+        ? withTrailing
+        : manualW;
+      let nextX = (scratch.width - effectiveW) / 2;
+      for (const digit of numeral) {
+        ctx.fillText(digit, nextX, drawBaselineY);
+        nextX += ctx.measureText(digit).width + spacing;
+      }
     }
-    const { data } = ctx.getImageData(0, 0, scratch.width, scratch.height);
-    const center = this.relative(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+    const domCenterX = textRect.left + textRect.width / 2 - canvasRect.left;
+    let domBaselineY;
+    if (
+      metrics.fontBoundingBoxAscent !== undefined &&
+      metrics.fontBoundingBoxDescent !== undefined &&
+      metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent > 0
+    ) {
+      const fontBoxH = metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent;
+      domBaselineY = (textRect.top - canvasRect.top) + textRect.height * (metrics.fontBoundingBoxAscent / fontBoxH);
+    } else {
+      const ascent = metrics.actualBoundingBoxAscent || size * 0.78;
+      const descent = metrics.actualBoundingBoxDescent || size * 0.18;
+      domBaselineY = (textRect.top + textRect.height / 2 - canvasRect.top) + (ascent - descent) / 2;
+    }
+
+    const sw = scratch.width;
+    const sh = scratch.height;
+    const { data } = ctx.getImageData(0, 0, sw, sh);
     const points = [];
-    const target = this.lite ? 610 : 2200;
-    let seen = 0;
-    for (let y = 0; y < scratch.height; y++) {
-      for (let x = 0; x < scratch.width; x++) {
-        if (data[(y * scratch.width + x) * 4 + 3] < 125) continue;
-        seen++;
-        const point = { x: center.x + x - scratch.width / 2, y: center.y + y - size * .72 };
-        if (points.length < target) points.push(point);
-        else {
-          const slot = Math.floor(Math.random() * seen);
-          if (slot < target) points[slot] = point;
+    const target = this.lite ? 610 : 2100;
+    let totalWeight = 0;
+
+    for (let y = 1; y < sh - 1; y += 1) {
+      const row = y * sw;
+      for (let x = 1; x < sw - 1; x += 1) {
+        const a = data[(row + x) * 4 + 3];
+        if (a < 120) continue;
+        const edge =
+          data[(row + x - 1) * 4 + 3] < 120 ||
+          data[(row + x + 1) * 4 + 3] < 120 ||
+          data[(row - sw + x) * 4 + 3] < 120 ||
+          data[(row + sw + x) * 4 + 3] < 120;
+        const weight = edge ? 3 : 1;
+        const point = {
+          x: domCenterX + (x - sw / 2),
+          y: domBaselineY + (y - drawBaselineY),
+          edge,
+        };
+        for (let k = 0; k < weight; k++) {
+          totalWeight++;
+          if (points.length < target) {
+            if (k === 0) points.push(point);
+          } else if (k === 0 || Math.random() < 0.55) {
+            const slot = Math.floor(Math.random() * totalWeight);
+            if (slot < target) points[slot] = point;
+          }
         }
       }
     }
-    for (let i = points.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [points[i], points[j]] = [points[j], points[i]];
-    }
+
+    const band = Math.max(4, size * 0.075);
+    points.sort((a, b) => {
+      const ba = Math.floor((a.x - domCenterX) / band);
+      const bb = Math.floor((b.x - domCenterX) / band);
+      return ba !== bb ? ba - bb : a.y - b.y;
+    });
     return points;
   }
 
   dissolve(element) {
     if (this.reduced.matches || !this.context) return;
-    const points = this.yearPoints(element, '2026').map((p, i) => ({
-      ...p, tx: random(.04, .96) * this.w, ty: random(.08, .78) * this.h,
-      size: random(.65, 1.9), color: this.palette[i % 5],
-    }));
-    this.morph = { points, age: 0, forming: false };
+    const raw = this.yearPoints(element, '2026');
+    if (!raw.length) return;
+    let minX = Infinity, maxX = -Infinity;
+    for (const p of raw) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+    }
+    const span = Math.max(1, maxX - minX);
+    const points = raw.map((p, i) => {
+      const normX = (p.x - minX) / span;
+      const angle = random(-Math.PI * 0.92, -Math.PI * 0.08) + (normX - 0.5) * 0.85;
+      const radius = random(0.16, 0.52) * Math.min(this.w, this.h);
+      return {
+        x: p.x,
+        y: p.y,
+        tx: clamp(p.x + Math.cos(angle) * radius + (normX - 0.5) * this.w * 0.36, this.w * 0.05, this.w * 0.95),
+        ty: clamp(p.y + Math.sin(angle) * radius - random(24, this.h * 0.24), this.h * 0.07, this.h * 0.76),
+        delay: normX * 0.26 + random(0, 0.14),
+        swirl: random(-1.15, 1.15),
+        phase: random(0, TAU),
+        edge: p.edge,
+        size: p.edge ? random(1.05, 2.05) : random(0.65, 1.65),
+        color: p.edge ? this.palette[i % 2 === 0 ? 0 : 4] : this.palette[i % 5],
+      };
+    });
+    this.morph = { points, age: 0, forming: false, element, numeral: '2026', anchor: this.textCenter(element) };
   }
 
   form(element) {
     if (this.reduced.matches || !this.context) return;
     const old = this.morph?.points || [];
-    const points = this.yearPoints(element, '2027').map((p, i) => ({
-      x: old[i]?.x ?? random(.03, .97) * this.w,
-      y: old[i]?.y ?? random(.07, .9) * this.h,
-      tx: p.x, ty: p.y, size: random(.65, 2.1), color: this.palette[i % 5],
-    }));
-    this.morph = { points, age: 0, forming: true };
+    const raw = this.yearPoints(element, '2027');
+    if (!raw.length) return;
+    const oldLen = old.length;
+    const points = raw.map((p, i) => {
+      const src = oldLen ? old[Math.floor(i * oldLen / raw.length)] : null;
+      const angle = (i / raw.length) * TAU + random(-0.4, 0.4);
+      const spread = random(0.22, 0.58) * Math.max(this.w, this.h) * 0.5;
+      return {
+        x: src ? src.x + random(-6, 6) : clamp(p.x + Math.cos(angle) * spread, this.w * 0.03, this.w * 0.97),
+        y: src ? src.y + random(-6, 6) : clamp(p.y + Math.sin(angle) * spread * 0.75, this.h * 0.06, this.h * 0.86),
+        tx: p.x,
+        ty: p.y,
+        delay: random(0, 0.09),
+        swirl: (i % 2 ? 1 : -1) * random(0.22, 0.62),
+        phase: random(0, TAU),
+        edge: p.edge,
+        size: p.edge ? random(1.05, 2.15) : random(0.7, 1.75),
+        color: p.edge ? (i % 3 === 0 ? this.palette[4] : this.palette[0]) : this.palette[i % 5],
+      };
+    });
+    this.morph = {
+      points,
+      age: 0,
+      forming: true,
+      element,
+      numeral: '2027',
+      anchor: this.textCenter(element),
+    };
+    if (document.fonts && document.fonts.status !== 'loaded') {
+      document.fonts.ready.then(() => {
+        if (this.morph?.forming && this.morph.element === element) this.retargetMorph(1, 1);
+      });
+    }
   }
 
   fireworks(grand = false) {
     if (this.reduced.matches || !this.context) return;
     const positions = grand
-      ? [[.18,.31], [.81,.29], [.48,.16], [.30,.45], [.69,.43], [.91,.19], [.11,.19]]
-      : [[.23,.27], [.77,.30], [.59,.16]];
+      ? [[0.17, 0.28], [0.83, 0.26], [0.50, 0.14], [0.22, 0.41], [0.78, 0.39], [0.89, 0.17], [0.11, 0.18]]
+      : [[0.21, 0.26], [0.79, 0.28], [0.52, 0.15]];
     positions.forEach(([x, y], i) => {
-      this.rockets.push({ x, y, delay: i * (grand ? .29 : .63), age: 0, color: this.palette[i % 5], grand });
+      const centerShot = x > 0.36 && x < 0.64;
+      const side = i % 2 === 0 ? -1 : 1;
+      const startX = centerShot
+        ? clamp(x + side * random(0.16, 0.23), 0.12, 0.88)
+        : clamp(x + random(-0.055, 0.055), 0.07, 0.93);
+      const startY = random(0.73, 0.82);
+      this.rockets.push({
+        x,
+        y,
+        sx: startX,
+        sy: startY,
+        px: startX * this.w,
+        py: startY * this.h,
+        delay: i * (grand ? 0.28 : 0.62),
+        duration: random(0.58, 0.72),
+        age: 0,
+        sparkTimer: 0,
+        color: this.palette[i % 4],
+        accent: this.palette[(i + 2) % 5],
+        style: (this.shellIndex++) % 3,
+        grand,
+      });
     });
     if (!grand) return;
-    for (let i = 0; i < (this.lite ? 45 : 95); i++) {
+    for (let i = 0; i < (this.lite ? 38 : 84); i++) {
       this.bits.push({
-        x: random(.05,.95) * this.w, y: random(.03,.29) * this.h,
-        vx: random(-32,32), vy: random(-33,57), life: random(2.2,3.8), age: -.45,
-        color: this.palette[i % 5], size: random(2,4), spin: random(-7,7), kind: 'confetti',
+        x: random(0.05, 0.95) * this.w,
+        y: random(0.02, 0.26) * this.h,
+        vx: random(-34, 34),
+        vy: random(-28, 54),
+        drag: 0.48,
+        gravity: 36,
+        life: random(2.3, 3.8),
+        age: random(-0.55, -0.05),
+        color: this.palette[i % 5],
+        size: random(1.9, 3.8),
+        spin: random(-6.5, 6.5),
+        wobble: random(0, TAU),
+        kind: 'confetti',
       });
     }
-    this.nextMeteor = this.clock + 1.3;
+    this.nextMeteor = Math.min(this.nextMeteor, this.clock + 0.85);
   }
 
   burst(rocket) {
-    const count = this.lite ? 42 : 86;
+    const count = this.lite ? 38 : 78;
     const x = rocket.x * this.w;
     const y = rocket.y * this.h;
-    const scale = clamp(Math.min(this.w, this.h) / 550, .62, 1.25);
-    this.bursts.push({ x, y, age: 0, color: rocket.color });
+    const scale = clamp(Math.min(this.w, this.h) / 540, 0.64, 1.24) * (rocket.grand ? 1.18 : 0.98);
+    const style = rocket.style;
+
+    this.bursts.push({
+      x,
+      y,
+      age: 0,
+      life: rocket.grand ? 0.82 : 0.66,
+      color: rocket.color,
+      accent: rocket.accent,
+      scale,
+    });
+
+    const goldenAngle = 2.39996323;
+    const rotOffset = random(0, TAU);
     for (let i = 0; i < count; i++) {
-      const angle = i / count * TAU;
-      const speed = random(55, 185) * scale * (rocket.grand ? 1.25 : 1);
+      const inner = style === 1 && i % 4 === 0;
+      const willow = style === 0;
+      const strobe = style === 2 && i % 2 === 0;
+      const u = 1 - (2 * (i + 0.5)) / count;
+      const sphereR = Math.sqrt(Math.max(0.04, 1 - u * u));
+      const baseAngle = i * goldenAngle + rotOffset + random(-0.06, 0.06);
+      const radial = inner
+        ? sphereR * random(0.42, 0.56)
+        : (0.28 + 0.72 * sphereR) * random(0.88, 1.08);
+      const speed = (willow ? 245 : 225) * radial * scale;
+      const depth = 0.78 + 0.3 * Math.abs(u);
+      const color = inner
+        ? this.palette[4]
+        : i % 5 === 0
+          ? this.palette[4]
+          : i % 4 === 0
+            ? rocket.accent
+            : rocket.color;
+
       this.bits.push({
-        x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-        life: random(.88,2.05), age: 0, color: i % 4 ? rocket.color : this.palette[4],
-        size: random(.85, 2.3), kind: 'firework',
+        x, y,
+        px: x, py: y,
+        ox: x, oy: y,
+        vx: Math.cos(baseAngle) * speed,
+        vy: Math.sin(baseAngle) * speed,
+        drag: willow ? 2.05 : 2.45,
+        gravity: willow ? 88 : 70,
+        life: willow ? random(1.32, 2.2) : inner ? random(0.82, 1.28) : random(1.0, 1.88),
+        age: 0,
+        color,
+        tipColor: willow ? this.palette[0] : this.palette[4],
+        size: (willow ? random(1.05, 2.15) : random(0.95, 2.2)) * depth,
+        trailMul: willow ? 1.65 : 1.2,
+        strobe,
+        reflect: i % 2 === 0,
+        phase: random(0, TAU),
+        kind: 'firework',
       });
     }
   }
 
   planeTrail(element) {
     if (this.reduced.matches || !this.context) return;
-    this.trail = { element, points: [], age: 0 };
+    this.trail = { element, points: [], motes: [], age: 0, emitTimer: 0 };
   }
 
   lantern(element) {
     if (this.reduced.matches || !this.context) return;
     const point = this.pointFor(element);
-    this.lanterns.push({ ...point, age: 0, drift: random(-38, 48), size: 8, glow: .75 });
+    this.lanterns.push({
+      ...point,
+      age: 0,
+      drift: random(-42, 46),
+      phase: random(0, TAU),
+      size: 9,
+      glow: 0.84,
+    });
   }
 
   restoreLanterns(count) {
     if (this.reduced.matches || !this.context) return;
     this.lanterns = Array.from({ length: Math.min(7, count) }, (_, i) => ({
-      x: this.w * (.16 + i * .11), y: this.h * (.39 + (i % 3) * .05),
-      age: 9 + i, drift: 8, size: 5, glow: .52,
+      x: this.w * (0.15 + i * 0.115),
+      y: this.h * (0.37 + (i % 3) * 0.055),
+      age: 9 + i * 1.3,
+      drift: (i % 2 ? 1 : -1) * 10,
+      phase: i * 1.1,
+      size: 5.4,
+      glow: 0.56,
     }));
   }
 
   frameLoop(now) {
     this.frame = requestAnimationFrame(this.frameLoop);
-    if (this.last && now - this.last < (this.lite ? 29 : 15)) return;
-    const dt = this.last ? Math.min(.05, (now - this.last) / 1000) : 0;
+    if (this.last && now - this.last < (this.lite ? 28 : 15)) return;
+    const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 0;
     this.last = now;
     this.clock += dt;
     this.draw(dt);
@@ -236,173 +544,515 @@ export class NightEffects {
 
   draw(dt) {
     const { context: ctx, w, h } = this;
+    if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = this.palette[4];
-    for (const s of this.stars) {
-      const t = this.clock;
-      ctx.globalAlpha = s.light * (.73 + .27 * Math.sin(s.phase + t * 1.34));
-      ctx.fillRect(s.x * w + Math.sin(t * .2 + s.phase) * s.size * 2, s.y * h * .82, s.size, s.size);
+
+    this.drawStars(ctx);
+    if (this.reduced.matches) {
+      ctx.globalAlpha = 1;
+      return;
     }
-    ctx.globalAlpha = 1;
-    if (this.reduced.matches) return;
+
     this.drawMeteor(ctx, dt);
+    this.drawBursts(ctx, dt);
+    this.drawRockets(ctx, dt);
     this.drawTrail(ctx, dt);
     this.drawMorph(ctx, dt);
     this.drawLanterns(ctx, dt);
-    for (const rocket of this.rockets) {
-      rocket.age += dt;
-      const phase = (rocket.age - rocket.delay) / .64;
-      if (phase < 0) continue;
-      if (phase >= 1) {
-        this.burst(rocket);
-        rocket.done = true;
-        continue;
-      }
-      const x = rocket.x * w;
-      const y = (.91 + (rocket.y - .91) * Math.pow(phase, .72)) * h;
-      ctx.strokeStyle = rocket.color;
-      ctx.globalAlpha = .8;
-      ctx.beginPath();
-      ctx.moveTo(x, y + 13);
-      ctx.lineTo(x, y);
-      ctx.stroke();
-    }
-    this.rockets = this.rockets.filter(p => !p.done);
-    for (const glow of this.bursts) {
-      glow.age += dt;
-      const radius = 12 + glow.age * 107;
-      ctx.fillStyle = glow.color;
-      ctx.globalAlpha = Math.max(0, .17 * (1 - glow.age / .53));
-      ctx.beginPath();
-      ctx.arc(glow.x, glow.y, radius, 0, TAU);
-      ctx.fill();
-    }
-    this.bursts = this.bursts.filter(p => p.age < .53);
+
     const limit = this.lite ? 420 : 1050;
     if (this.bits.length > limit) this.bits.splice(0, this.bits.length - limit);
-    for (const p of this.bits) {
+    let write = 0;
+    for (let i = 0; i < this.bits.length; i++) {
+      const p = this.bits[i];
       p.age += dt;
-      if (p.age < 0 || p.age >= p.life) continue;
-      this.drawParticle(ctx, p, dt);
+      if (p.age >= p.life) continue;
+      if (p.age >= 0) this.drawParticle(ctx, p, dt);
+      this.bits[write++] = p;
     }
-    this.bits = this.bits.filter(p => p.age < p.life);
+    this.bits.length = write;
     ctx.globalAlpha = 1;
   }
 
+  drawStars(ctx) {
+    const { w, h, clock: t } = this;
+    for (const s of this.stars) {
+      const pulse = 0.68 + 0.32 * Math.sin(s.phase + t * s.speed);
+      const alpha = s.light * pulse;
+      const sx = s.x * w + Math.sin(t * 0.18 + s.phase) * s.size * 1.8;
+      const sy = s.y * h * 0.74;
+      if (s.hero && !this.reduced.matches) {
+        this.drawGlow(ctx, s.color, sx, sy, s.size * 5.2, alpha * 0.32, false);
+        if (pulse > 0.86) {
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = 0.7;
+          ctx.globalAlpha = alpha * 0.55;
+          const arm = s.size * 3.1;
+          ctx.beginPath();
+          ctx.moveTo(sx - arm, sy);
+          ctx.lineTo(sx + arm, sy);
+          ctx.moveTo(sx, sy - arm);
+          ctx.lineTo(sx, sy + arm);
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = s.color;
+      ctx.globalAlpha = alpha;
+      ctx.fillRect(sx - s.size * 0.5, sy - s.size * 0.5, s.size, s.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  drawRockets(ctx, dt) {
+    const { w, h } = this;
+    const horizon = h * 0.70;
+    let write = 0;
+    for (let i = 0; i < this.rockets.length; i++) {
+      const r = this.rockets[i];
+      r.age += dt;
+      const phase = (r.age - r.delay) / r.duration;
+      if (phase < 0) {
+        this.rockets[write++] = r;
+        continue;
+      }
+      if (phase >= 1) {
+        this.burst(r);
+        continue;
+      }
+
+      const ease = 1 - Math.pow(1 - phase, 2.2);
+      const wobble = Math.sin(phase * 11 + r.delay * 5) * 2.4 * (1 - phase);
+      const x = (r.sx + (r.x - r.sx) * phase) * w + wobble;
+      const y = (r.sy + (r.y - r.sy) * ease) * h;
+      const dx = x - r.px;
+      const dy = y - r.py;
+      const dist = Math.hypot(dx, dy) || 1;
+      const tailLen = clamp(dist * 3.6, 20, 46);
+      const tx = x - (dx / dist) * tailLen;
+      const ty = y - (dy / dist) * tailLen;
+
+      const grad = ctx.createLinearGradient(x, y, tx, ty);
+      grad.addColorStop(0, this.palette[4]);
+      grad.addColorStop(0.32, r.color);
+      grad.addColorStop(1, `${r.color}00`);
+      ctx.globalAlpha = 0.92 * (1 - phase * 0.18);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = r.grand ? 2.1 : 1.7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+
+      this.drawGlow(ctx, r.color, x, y, r.grand ? 13 : 10, 0.58, true);
+
+      if (y < horizon) {
+        const ry = horizon + (horizon - y) * 0.34;
+        if (ry < h * 0.96) {
+          ctx.fillStyle = r.color;
+          ctx.globalAlpha = 0.22 * (1 - phase * 0.4);
+          ctx.fillRect(x - 4 + Math.sin(this.clock * 7 + phase * 9) * 2, ry, 8, 1.4);
+        }
+      }
+
+      r.sparkTimer += dt;
+      if (r.sparkTimer > (this.lite ? 0.055 : 0.036)) {
+        r.sparkTimer = 0;
+        this.bits.push({
+          x: x + random(-1.5, 1.5),
+          y: y + random(0, 3),
+          px: x, py: y,
+          vx: random(-16, 16) - dx * 2,
+          vy: random(12, 42),
+          drag: 2.2,
+          gravity: 55,
+          life: random(0.22, 0.44),
+          age: 0,
+          color: this.palette[0],
+          size: random(0.8, 1.5),
+          kind: 'spark',
+        });
+      }
+
+      r.px = x;
+      r.py = y;
+      this.rockets[write++] = r;
+    }
+    this.rockets.length = write;
+  }
+
+  drawBursts(ctx, dt) {
+    const { h } = this;
+    const horizon = h * 0.70;
+    let write = 0;
+    for (let i = 0; i < this.bursts.length; i++) {
+      const b = this.bursts[i];
+      b.age += dt;
+      if (b.age >= b.life) continue;
+      const progress = b.age / b.life;
+
+      const bloomRadius = (30 + Math.pow(progress, 0.6) * 150) * b.scale;
+      const bloomAlpha = 0.36 * Math.pow(1 - progress, 1.6);
+      this.drawGlow(ctx, b.color, b.x, b.y, bloomRadius, bloomAlpha, false);
+
+      if (b.age < 0.24) {
+        const flashProgress = b.age / 0.24;
+        const flashRadius = (18 + flashProgress * 54) * b.scale;
+        this.drawGlow(ctx, b.color, b.x, b.y, flashRadius, 0.9 * Math.pow(1 - flashProgress, 1.3), true);
+      }
+
+      if (b.y < horizon) {
+        const ry = clamp(horizon + (horizon - b.y) * 0.35, horizon + 8, h * 0.96);
+        const rx = bloomRadius * 0.95;
+        const rySpread = bloomRadius * 0.4;
+        const sprite = this.glows.get(b.color);
+        if (sprite) {
+          ctx.globalAlpha = bloomAlpha * 0.64;
+          ctx.drawImage(sprite, b.x - rx, ry - rySpread, rx * 2, rySpread * 2);
+        }
+        ctx.fillStyle = b.color;
+        for (let band = 0; band < 4; band++) {
+          const wy = ry + (band - 1.5) * 6.5 + Math.sin(this.clock * 3.8 + band * 2.1) * 1.6;
+          if (wy <= horizon || wy >= h * 0.98) continue;
+          const bw = (38 - band * 7) * b.scale * (1 - progress * 0.35);
+          ctx.globalAlpha = bloomAlpha * (0.46 - band * 0.09);
+          ctx.fillRect(b.x - bw * 0.5 + Math.sin(this.clock * 5 + band) * 4.5, wy, bw, 1.35);
+        }
+      }
+
+      this.bursts[write++] = b;
+    }
+    this.bursts.length = write;
+  }
+
   drawParticle(ctx, p, dt) {
-    const ox = p.x, oy = p.y;
+    const prev2X = p.ox ?? p.px ?? p.x;
+    const prev2Y = p.oy ?? p.py ?? p.y;
+    const prevX = p.px ?? p.x;
+    const prevY = p.py ?? p.y;
+    p.ox = prevX;
+    p.oy = prevY;
+    p.px = p.x;
+    p.py = p.y;
+
+    const damp = Math.exp(-(p.drag || 1.2) * dt);
+    p.vx *= damp;
+    p.vy = p.vy * damp + (p.gravity || 74) * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.vx *= 1 - (p.kind === 'firework' ? .7 : .9) * dt;
-    p.vy += (p.kind === 'confetti' ? 36 : 77) * dt;
-    p.vy *= 1 - .5 * dt;
-    const alpha = Math.pow(1 - p.age / p.life, .93);
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = p.color;
+
+    const ratio = p.age / p.life;
+    const alpha = Math.pow(1 - ratio, 0.95);
+
     if (p.kind === 'confetti') {
+      const flutter = Math.sin(this.clock * 5.2 + (p.wobble || 0));
+      p.x += flutter * 11 * dt;
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.age * p.spin);
-      ctx.fillRect(-p.size / 2, -p.size * .6, p.size, p.size * 1.7);
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size * 0.5, -p.size * 0.55, p.size * (0.55 + 0.45 * Math.abs(flutter)), p.size * 1.65);
       ctx.restore();
       return;
     }
-    ctx.fillRect(p.x, p.y, p.size, p.size);
-    if (p.kind !== 'firework') return;
-    ctx.lineWidth = p.size * .64;
+
+    if (p.kind !== 'firework') {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+      return;
+    }
+
+    let twinkle = 1;
+    if (p.strobe && ratio > 0.52) {
+      twinkle = 0.25 + 0.75 * Math.max(0, Math.sin(this.clock * 34 + p.phase));
+    } else if (ratio > 0.68) {
+      twinkle = 0.55 + 0.45 * Math.sin(this.clock * 22 + p.phase);
+    }
+
+    const visAlpha = alpha * twinkle;
+    if (visAlpha < 0.015) return;
+
+    const tailX = p.x + (prev2X - p.x) * (1.75 * p.trailMul);
+    const tailY = p.y + (prev2Y - p.y) * (1.75 * p.trailMul);
+    const midX = p.x + (prevX - p.x) * (1.15 * p.trailMul);
+    const midY = p.y + (prevY - p.y) * (1.15 * p.trailMul);
+
     ctx.strokeStyle = p.color;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(0.7, p.size * 0.72 * (1 - ratio * 0.45));
+    ctx.globalAlpha = visAlpha * 0.78;
     ctx.beginPath();
-    ctx.moveTo(p.x + (ox - p.x) * 3.8, p.y + (oy - p.y) * 3.8);
-    ctx.lineTo(p.x, p.y);
+    ctx.moveTo(tailX, tailY);
+    ctx.quadraticCurveTo(midX, midY, p.x, p.y);
     ctx.stroke();
-    ctx.globalAlpha = alpha * .25;
-    const reflection = this.h * .81 + Math.max(0, this.h * .76 - p.y) * .24;
-    ctx.fillRect(p.x + Math.sin(p.age * 7) * 4, reflection, p.size * 4.3, 1);
+
+    const hotCore = ratio < 0.34;
+    ctx.fillStyle = hotCore ? this.palette[4] : (ratio > 0.68 ? p.tipColor : p.color);
+    ctx.globalAlpha = Math.min(1, visAlpha * 1.12);
+    const headSize = p.size * (hotCore ? 1.18 : 0.92);
+    ctx.fillRect(p.x - headSize * 0.5, p.y - headSize * 0.5, headSize, headSize);
+
+    const horizon = this.h * 0.70;
+    if (p.reflect && p.y < horizon) {
+      const ry = horizon + (horizon - p.y) * 0.35;
+      if (ry > horizon + 2 && ry < this.h * 0.97) {
+        const wave = Math.sin(this.clock * 5.2 + p.y * 0.11 + p.phase) * 3.8;
+        const streakW = p.size * (2.6 + (1 - ratio) * 2.4);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = visAlpha * 0.24;
+        ctx.fillRect(p.x - streakW * 0.5 + wave, ry, streakW, 1.15);
+      }
+    }
   }
 
   drawMeteor(ctx, dt) {
     if (this.clock >= this.nextMeteor) {
-      this.nextMeteor = this.clock + random(5.5, 9.4);
-      this.meteor = { x: random(.38,.86) * this.w, y: random(.06,.27) * this.h, age: 0 };
+      this.nextMeteor = this.clock + random(5.2, 8.8);
+      const vx = -random(360, 490);
+      const vy = random(145, 225);
+      this.meteor = {
+        x: random(0.44, 0.92) * this.w,
+        y: random(0.05, 0.25) * this.h,
+        vx,
+        vy,
+        age: 0,
+        life: random(0.72, 1.02),
+        sparkAcc: 0,
+      };
     }
     if (!this.meteor) return;
     const m = this.meteor;
     m.age += dt;
-    if (m.age > .9) {
+    if (m.age >= m.life) {
       this.meteor = null;
       return;
     }
-    m.x -= 210 * dt;
-    m.y += 105 * dt;
-    const line = ctx.createLinearGradient(m.x, m.y, m.x + 65, m.y - 33);
-    line.addColorStop(0, '#fff1c9');
+    m.x += m.vx * dt;
+    m.y += m.vy * dt;
+    m.vy += 38 * dt;
+
+    const speed = Math.hypot(m.vx, m.vy) || 1;
+    const progress = m.age / m.life;
+    const alpha = Math.sin(progress * Math.PI) * 0.92;
+    const tailLen = (this.lite ? 95 : 138) * (0.55 + 0.45 * Math.sin(progress * Math.PI));
+    const tx = m.x - (m.vx / speed) * tailLen;
+    const ty = m.y - (m.vy / speed) * tailLen;
+
+    const line = ctx.createLinearGradient(m.x, m.y, tx, ty);
+    line.addColorStop(0, '#ffffff');
+    line.addColorStop(0.18, this.palette[0]);
+    line.addColorStop(0.58, `${this.palette[1]}66`);
     line.addColorStop(1, '#f5c7ff00');
-    ctx.globalAlpha = Math.sin(m.age / .9 * Math.PI) * .78;
+    ctx.globalAlpha = alpha;
     ctx.strokeStyle = line;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.85;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(m.x, m.y);
-    ctx.lineTo(m.x + 65, m.y - 33);
+    ctx.lineTo(tx, ty);
     ctx.stroke();
+
+    this.drawGlow(ctx, this.palette[0], m.x, m.y, 11, alpha * 0.72, true);
+
+    m.sparkAcc += dt;
+    if (m.sparkAcc > (this.lite ? 0.065 : 0.04)) {
+      m.sparkAcc = 0;
+      this.bits.push({
+        x: m.x + random(-2, 2),
+        y: m.y + random(-2, 2),
+        px: m.x, py: m.y,
+        vx: -m.vx * 0.06 + random(-12, 12),
+        vy: -m.vy * 0.06 + random(-8, 16),
+        drag: 2.0,
+        gravity: 22,
+        life: random(0.28, 0.55),
+        age: 0,
+        color: this.palette[0],
+        size: random(0.8, 1.5),
+        kind: 'spark',
+      });
+    }
   }
 
   drawTrail(ctx, dt) {
     if (!this.trail) return;
     const t = this.trail;
     t.age += dt;
-    if (t.age < 2.68 && t.age > .14 && dt) {
+    if (t.age < 2.72 && t.age > 0.12 && dt) {
       const { x, y } = this.pointFor(t.element);
-      t.points.push({ x: x - 13, y: y + 11, age: 0 });
+      const px = x - 13;
+      const py = y + 11;
+      t.points.push({ x: px, y: py, age: 0 });
+      t.emitTimer += dt;
+      if (t.emitTimer > (this.lite ? 0.08 : 0.05)) {
+        t.emitTimer = 0;
+        t.motes.push({
+          x: px + random(-4, 4),
+          y: py + random(-4, 4),
+          vx: random(-14, 6),
+          vy: random(-10, 18),
+          age: 0,
+          life: random(0.55, 1.05),
+          size: random(1.1, 2.2),
+          color: t.motes.length % 3 === 0 ? this.palette[4] : this.palette[0],
+        });
+      }
     }
+
+    for (let i = 0; i < t.points.length; i++) t.points[i].age += dt;
     for (let i = 1; i < t.points.length; i++) {
-      const prev = t.points[i - 1], p = t.points[i];
-      p.age += dt;
-      ctx.globalAlpha = Math.max(0, .76 - p.age * .83);
+      const prev = t.points[i - 1];
+      const p = t.points[i];
+      const fade = Math.max(0, 1 - p.age / 0.95);
+      if (fade <= 0) continue;
+      ctx.globalAlpha = fade * 0.82;
       ctx.strokeStyle = this.palette[0];
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 0.8 + fade * 1.65;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(prev.x, prev.y);
       ctx.lineTo(p.x, p.y);
       ctx.stroke();
-      ctx.fillStyle = this.palette[4];
-      if (i % 4 === 0) ctx.fillRect(p.x + 4, p.y + Math.sin(i) * 7, 1.7, 1.7);
     }
-    if (t.age > 3.8) this.trail = null;
+    if (t.points.length && t.age < 2.72) {
+      const head = t.points[t.points.length - 1];
+      this.drawGlow(ctx, this.palette[0], head.x, head.y, 12, 0.45, true);
+    }
+
+    let mw = 0;
+    for (let i = 0; i < t.motes.length; i++) {
+      const m = t.motes[i];
+      m.age += dt;
+      if (m.age >= m.life) continue;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      ctx.globalAlpha = (1 - m.age / m.life) * 0.85;
+      ctx.fillStyle = m.color;
+      ctx.fillRect(m.x - m.size * 0.5, m.y - m.size * 0.5, m.size, m.size);
+      t.motes[mw++] = m;
+    }
+    t.motes.length = mw;
+
+    if (t.age > 3.85) this.trail = null;
   }
 
   drawMorph(ctx, dt) {
     if (!this.morph) return;
     const m = this.morph;
-    if (!m.forming && m.age > 5.1) return;
     m.age += dt;
-    const ease = Math.min(.17, (m.forming ? 4.6 : 1.3) * dt);
-    const alpha = m.forming ? Math.min(1, m.age * 3) * clamp(2.3 - m.age, 0, 1) : .84 * Math.exp(-m.age * .70);
-    ctx.globalAlpha = alpha;
-    for (const p of m.points) {
-      p.x += (p.tx - p.x) * ease;
-      p.y += (p.ty - p.y) * ease;
-      if (alpha < .025) continue;
-      ctx.fillStyle = p.color;
-      ctx.fillRect(p.x, p.y, p.size, p.size);
+
+    if (!m.forming) {
+      if (m.age > 13.5) return;
+      const driftFade = m.age < 1.8
+        ? 0.92 * Math.exp(-m.age * 0.52)
+        : 0.36 * Math.exp(-(m.age - 1.8) * 0.24);
+      if (driftFade < 0.015) return;
+
+      for (const p of m.points) {
+        const localAge = m.age - p.delay;
+        if (localAge <= 0) {
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+          continue;
+        }
+        const dx = p.tx - p.x;
+        const dy = p.ty - p.y;
+        const ease = Math.min(0.14, 1.45 * dt);
+        const swirl = p.swirl * Math.exp(-localAge * 1.4) * dt * 0.55;
+        p.x += dx * ease - dy * swirl + Math.sin(this.clock * 1.3 + p.phase) * 5 * dt;
+        p.y += dy * ease + dx * swirl - 6 * dt;
+
+        const shimmer = 0.7 + 0.3 * Math.sin(this.clock * 4.2 + p.phase);
+        ctx.globalAlpha = driftFade * shimmer;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+      }
+      return;
     }
-    if (m.forming && alpha < .02 && m.age > 1) this.morph = null;
+
+    const settle = clamp(m.age / 0.62, 0, 1);
+    if (m.element?.isConnected && m.anchor) {
+      const nowCenter = this.textCenter(m.element);
+      const ax = nowCenter.x - m.anchor.x;
+      const ay = nowCenter.y - m.anchor.y;
+      if (Math.abs(ax) > 0.15 || Math.abs(ay) > 0.15) {
+        for (const p of m.points) {
+          p.tx += ax;
+          p.ty += ay;
+          p.x += ax * settle;
+          p.y += ay * settle;
+        }
+        m.anchor = nowCenter;
+      }
+    }
+
+    const fadeIn = Math.min(1, m.age * 3.8);
+    const fadeOut = clamp((2.45 - m.age) / 1.05, 0, 1);
+    const alpha = fadeIn * fadeOut;
+    if (alpha < 0.018 && m.age > 1.1) {
+      this.morph = null;
+      return;
+    }
+
+    const rate = 5.4 + settle * 6.5;
+    const ease = 1 - Math.exp(-rate * dt);
+    const swirlEnvelope = Math.pow(1 - settle, 1.85);
+
+    for (const p of m.points) {
+      const localAge = Math.max(0, m.age - p.delay);
+      const dx = p.tx - p.x;
+      const dy = p.ty - p.y;
+      const swirl = p.swirl * swirlEnvelope * Math.min(0.18, dt * 3.2);
+      p.x += dx * ease - dy * swirl;
+      p.y += dy * ease + dx * swirl;
+      if (localAge > 0.52) {
+        p.x += (p.tx - p.x) * Math.min(1, dt * 14);
+        p.y += (p.ty - p.y) * Math.min(1, dt * 14);
+      }
+
+      const twinkle = p.edge ? (0.82 + 0.18 * Math.sin(this.clock * 9 + p.phase)) : 0.88;
+      ctx.globalAlpha = alpha * twinkle;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+    }
   }
 
   drawLanterns(ctx, dt) {
+    const horizon = this.h * 0.70;
     for (const p of this.lanterns) {
       p.age += dt;
-      const phase = Math.min(p.age / 4.9, 1);
-      const y = p.y - Math.min(p.age * 34, p.y * .69);
-      const x = p.x + phase * p.drift + Math.sin(p.age * 1.8) * 6;
-      const size = p.size * (1 - phase * .75);
-      const glow = ctx.createRadialGradient(x, y, 0, x, y, size * 4);
-      glow.addColorStop(0, '#ffdf9fbd');
-      glow.addColorStop(1, '#f6a46c00');
-      ctx.globalAlpha = p.glow;
-      ctx.fillStyle = glow;
-      ctx.fillRect(x - size * 4, y - size * 4, size * 8, size * 8);
+      const phase = Math.min(p.age / 5.2, 1);
+      const y = p.y - Math.min(p.age * 33, p.y * 0.71);
+      const x = p.x + phase * p.drift + Math.sin(p.age * 1.7 + (p.phase || 0)) * 6.5;
+      const size = p.size * (1 - phase * 0.73);
+      const flicker = 0.88 + 0.12 * Math.sin(this.clock * 8.5 + (p.phase || 0));
+
+      this.drawGlow(ctx, '#ffbe73', x, y, size * 4.6, p.glow * 0.72 * flicker, false);
+      this.drawGlow(ctx, this.palette[0], x, y + size * 0.15, size * 1.8, p.glow * 0.85 * flicker, true);
+
+      ctx.globalAlpha = Math.min(1, p.glow * 1.15);
       ctx.fillStyle = this.palette[0];
-      ctx.fillRect(x - size * .42, y - size * .64, size * .84, size * 1.28);
+      ctx.beginPath();
+      ctx.roundRect
+        ? ctx.roundRect(x - size * 0.46, y - size * 0.66, size * 0.92, size * 1.32, size * 0.26)
+        : ctx.rect(x - size * 0.46, y - size * 0.66, size * 0.92, size * 1.32);
+      ctx.fill();
+
+      ctx.fillStyle = this.palette[4];
+      ctx.globalAlpha = Math.min(1, p.glow * flicker);
+      ctx.fillRect(x - size * 0.18, y + size * 0.05, size * 0.36, size * 0.42);
+
+      if (y < horizon) {
+        const ry = horizon + (horizon - y) * 0.34;
+        if (ry < this.h * 0.96) {
+          ctx.fillStyle = '#ffbe73';
+          ctx.globalAlpha = p.glow * 0.2 * (1 - phase * 0.5);
+          ctx.fillRect(x - size * 1.4 + Math.sin(this.clock * 4 + p.phase) * 2.5, ry, size * 2.8, 1.2);
+        }
+      }
     }
     if (this.lanterns.length > 10) this.lanterns.splice(0, this.lanterns.length - 10);
   }
