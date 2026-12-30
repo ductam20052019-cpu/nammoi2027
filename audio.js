@@ -8,24 +8,65 @@ export class Soundtrack {
     this.musicGain = null;
     this.effectsGain = null;
     this.volumeFrame = 0;
+    this.initialized = false;
+    this.unlocking = false;
+    this.unlocked = false;
   }
 
   unlock() {
     if (this.muted || document.hidden) return;
-    if (!this.music) this.setup();
-    if (this.context?.state !== 'running') this.context?.resume().catch(() => {});
-    if (this.music?.paused) {
-      this.music.play().then(() => this.fade()).catch(() => {});
+    if (!this.initialized) this.setup();
+    if (this.context?.state !== 'running') {
+      try {
+        this.context?.resume()?.catch(() => {});
+      } catch {}
+    }
+    if (!this.music) {
+      this.unlocked = Boolean(this.context && this.context.state === 'running');
+      return;
+    }
+    if (!this.music.paused) {
+      this.unlocked = true;
+      this.fade();
+      return;
+    }
+    if (this.unlocking) return;
+    this.unlocking = true;
+    try {
+      const attempt = this.music.play();
+      if (attempt && typeof attempt.then === 'function') {
+        attempt.then(() => {
+          this.unlocked = !this.muted;
+          if (!this.muted && !document.hidden) this.fade();
+          else this.music?.pause();
+        }).catch(() => {
+          this.unlocked = false;
+        }).finally(() => {
+          this.unlocking = false;
+        });
+      } else {
+        this.unlocking = false;
+        this.unlocked = true;
+        this.fade();
+      }
+    } catch {
+      this.unlocking = false;
+      this.unlocked = false;
     }
   }
 
   setup() {
-    if (this.config.src) {
-      this.music = new Audio();
-      this.music.preload = 'none';
-      this.music.loop = true;
-      this.music.setAttribute('playsinline', '');
-      this.music.src = this.config.src;
+    this.initialized = true;
+    if (this.config?.src) {
+      try {
+        this.music = new Audio();
+        this.music.preload = 'none';
+        this.music.loop = true;
+        this.music.setAttribute('playsinline', '');
+        this.music.src = this.config.src;
+      } catch {
+        this.music = null;
+      }
     }
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
@@ -46,16 +87,21 @@ export class Soundtrack {
   }
 
   setMuted(value) {
-    this.muted = value;
-    if (!value) {
+    this.muted = Boolean(value);
+    if (!this.muted) {
       this.unlock();
       this.fade();
       return;
     }
     cancelAnimationFrame(this.volumeFrame);
-    if (this.effectsGain) this.effectsGain.gain.setValueAtTime(0, this.context.currentTime);
-    if (this.music) this.music.muted = true;
-    this.music?.pause();
+    this.unlocked = false;
+    if (this.effectsGain && this.context) {
+      this.effectsGain.gain.setValueAtTime(0, this.context.currentTime);
+    }
+    if (this.music) {
+      this.music.muted = true;
+      this.music.pause();
+    }
   }
 
   setLevel(level) {
@@ -90,8 +136,10 @@ export class Soundtrack {
     if (document.hidden) {
       cancelAnimationFrame(this.volumeFrame);
       this.music?.pause();
-      this.context?.suspend().catch(() => {});
-    } else if (this.music || this.context) {
+      try {
+        this.context?.suspend()?.catch(() => {});
+      } catch {}
+    } else if (!this.muted && (this.music || this.context)) {
       this.unlock();
     }
   }

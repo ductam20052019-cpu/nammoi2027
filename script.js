@@ -30,14 +30,28 @@ const storage = {
 const wishesKey = 'tiny-2027:wishes';
 const soundKey = 'tiny-2027:muted';
 const recipient = Array.from((query.get('to') || '').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu, '').trim()).slice(0, 48).join('') || config.recipient;
-const targetMs = Date.parse(config.countdown.target);
-const experienceSeconds = clamp(Math.floor(Number(config.countdown.experienceSeconds)) || 10, 1, 600);
-const dateParts = new Intl.DateTimeFormat('vi-VN', {
-  timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
-  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-}).formatToParts(new Date(targetMs));
-const clockPart = type => dateParts.find(part => part.type === type)?.value;
-const clockDate = `${clockPart('hour')}:${clockPart('minute')} · ${clockPart('day')}.${clockPart('month')}.${clockPart('year')}`;
+const defaultTarget = '2027-01-01T00:00:00+07:00';
+const defaultTargetMs = Date.parse(defaultTarget);
+const parsedTargetMs = typeof config.countdown?.target === 'string' ? Date.parse(config.countdown.target) : NaN;
+const hasValidTarget = Number.isFinite(parsedTargetMs);
+const targetMs = hasValidTarget ? parsedTargetMs : defaultTargetMs;
+if (!hasValidTarget) {
+  console.warn(`Invalid countdown.target (${String(config.countdown?.target)}); falling back to ${defaultTarget}.`);
+}
+const experienceSeconds = clamp(Math.floor(Number(config.countdown?.experienceSeconds)) || 10, 1, 600);
+function formatTargetClock(ms) {
+  try {
+    const parts = new Intl.DateTimeFormat('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date(ms));
+    const part = type => parts.find(entry => entry.type === type)?.value;
+    return `${part('hour')}:${part('minute')} · ${part('day')}.${part('month')}.${part('year')}`;
+  } catch {
+    return '00:00 · 01.01.2027';
+  }
+}
+const clockDate = formatTargetClock(targetMs);
 
 for (const [role, color] of Object.entries(config.colors)) {
   document.documentElement.style.setProperty(`--${role}`, color);
@@ -210,7 +224,11 @@ function charge(local) {
   message.textContent = 'Tiny cần thêm chút năng lượng để mở cánh cổng sang năm mới.';
 
   function stopHold() {
-    if (held !== null && button.hasPointerCapture(held)) button.releasePointerCapture(held);
+    if (held !== null) {
+      try {
+        if (button.hasPointerCapture?.(held)) button.releasePointerCapture(held);
+      } catch {}
+    }
     held = null;
     cancelAnimationFrame(frame);
     lastFrame = 0;
@@ -264,9 +282,9 @@ function charge(local) {
   }
 
   local.on(button, 'pointerdown', event => {
-    if (event.button !== 0 || held !== null || energy >= 100) return;
+    if ((event.pointerType === 'mouse' && event.button !== 0) || held !== null || energy >= 100) return;
     held = event.pointerId;
-    button.setPointerCapture(held);
+    try { button.setPointerCapture?.(held); } catch {}
     add(10);
     spark();
     sound.cue('charge', energy / 100);
@@ -490,16 +508,55 @@ function flight(local) {
   const delivery = $('#delivery');
   const message = $('#flight-message');
   delivery.hidden = true;
+  delivery.disabled = false;
   message.textContent = 'Lời chúc đang trên đường tới chỗ cậu…';
   stage.classList.add('flying');
   sky.planeTrail($('.plane'));
-  local.after(duration(2790), () => {
+
+  let remaining = duration(2790);
+  let startedAt = 0;
+  let timer = 0;
+  let arrived = false;
+
+  function arrive() {
+    if (arrived || local.signal.aborted) return;
+    arrived = true;
+    clearTimeout(timer);
+    timer = 0;
     stage.classList.remove('flying');
     delivery.hidden = false;
     message.textContent = 'Thư đã đến. Chạm vào phong bì để mở nhé!';
     const point = sky.pointFor(delivery);
     sky.sparks(point.x, point.y, 19);
+  }
+
+  function pause() {
+    if (!timer) return;
+    clearTimeout(timer);
+    timer = 0;
+    remaining = Math.max(0, remaining - (performance.now() - startedAt));
+  }
+
+  function schedule() {
+    if (arrived || local.signal.aborted || document.hidden || timer) return;
+    if (remaining <= 0) {
+      arrive();
+      return;
+    }
+    startedAt = performance.now();
+    timer = setTimeout(arrive, remaining);
+  }
+
+  local.on(document, 'visibilitychange', () => {
+    if (document.hidden) pause();
+    else schedule();
   });
+  local.signal.addEventListener('abort', () => {
+    clearTimeout(timer);
+    timer = 0;
+  }, { once: true });
+
+  schedule();
 }
 
 function letter(local) {
@@ -631,9 +688,11 @@ function trackGaze(event) {
 }
 
 function firstGesture(event) {
-  if (!event.isTrusted || event.target.closest?.('.sound')) return;
+  if (!event.isTrusted || sound.muted || event.target.closest?.('.sound')) return;
+  if (sound.unlocked && (!sound.context || sound.context.state === 'running') && (!sound.music || !sound.music.paused)) {
+    return;
+  }
   sound.unlock();
-  transitions.abort();
 }
 
 for (const action of ['pointerup', 'click', 'keydown']) {
