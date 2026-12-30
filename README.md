@@ -45,11 +45,10 @@ Các mục dưới đây có thể chỉnh trong [config.js](./config.js).
 - Nhạc nền piano *Spring in Bloom* của valeriigomeniuk, từ bản local của dự án 20/10. Cảnh đếm ngược điều chỉnh âm lượng theo từng giây. Tiếng nút, sạc, mở giấy, thả đèn và pháo hoa được tạo bằng Web Audio tại thời điểm tương tác. [Nguồn nhạc và giấy phép Pixabay](https://pixabay.com/music/solo-piano-spring-in-bloom-495309/)
 - Playfair Display, Be Vietnam Pro và Charm được phục vụ từ `assets/fonts/` cùng giấy phép OFL. Ảnh WebP nằm trong `assets/images/` và ảnh kỷ niệm được tải khi đến cảnh tương ứng.
 
-### Hình do ImageGen tích hợp tạo
+### Ảnh trong bản V2
 
-- `night-lake.webp` và `night-lake-mobile.webp` dùng cùng cảnh gốc. Prompt yêu cầu hồ núi dưới trời đêm xanh tím, phản chiếu dịu, dãy núi nhiều lớp và khoảng tối bên trái để đặt chữ, không có nhân vật, mặt trăng, pháo hoa hay chữ.
-- `tiny.webp` dùng prompt robot đồ chơi 3D màu kem và tím nhạt, nhìn chính diện, màn hình tối để ghép mắt tương tác, ngôi sao vàng trên ngực và mũ tiệc tím có chóp sao, nền trong suốt.
-- `memories.webp` dùng prompt một bộ ba ảnh phim liền cạnh, gồm bình minh đồi sương Đà Lạt, phố đèn lồng Hội An và bờ biển Việt Nam dưới mây hồng. Ba ảnh là minh họa mặc định và có thể thay bằng ảnh cá nhân.
+- `night-lake.webp` và `night-lake-mobile.webp` là hai khung nền thành phố ven nước với pháo hoa. `tiny.webp` là Tiny đội mũ đỏ, có vùng màn hình tối để ghép mắt tương tác. Ba tệp này đã có trong workspace trước khi tích hợp V2.
+- `memories.webp` là bộ ba ảnh minh họa do ImageGen tạo, gồm bình minh đồi sương Đà Lạt, phố đèn lồng Hội An và bờ biển Việt Nam dưới mây hồng. Có thể thay chúng bằng ảnh cá nhân.
 
 ## Kiểm thử
 

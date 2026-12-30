@@ -132,6 +132,35 @@ test('real countdown reaches midnight in Vietnam and offers a replay of the coun
   await page.locator('#new-year').waitFor();
 });
 
+test('missing or timezone-less countdown config keeps Vietnamese midnight across device timezones', async t => {
+  const variants = [
+    ['missing countdown block', /countdown:\s*\{[^}]+\},/, ''],
+    ['target without timezone', '2027-01-01T00:00:00+07:00', '2027-01-01T00:00:00'],
+  ];
+  for (const [label, pattern, replacement] of variants) {
+    await t.test(label, async subtest => {
+      const page = await browser.newPage({ reducedMotion: 'reduce', timezoneId: 'America/Los_Angeles' });
+      subtest.after(() => page.close());
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.route('**/config.js', async route => {
+        const response = await route.fetch();
+        const body = await response.text();
+        assert.notEqual(body.replace(pattern, replacement), body, 'The test must modify the countdown config');
+        await route.fulfill({ response, body: body.replace(pattern, replacement) });
+      });
+      await page.clock.setFixedTime(new Date('2026-12-31T16:59:50Z'));
+      await page.goto(url);
+      await reachClock(page);
+      assert.deepEqual(await page.locator('#real-clock b').allTextContents(), ['00', '00', '00', '10']);
+      assert.equal(await page.locator('#clock-note').textContent(), '00:00 · 01.01.2027');
+      await page.locator('#experience-button').click();
+      assert.equal(await page.locator('#experience-clock b').textContent(), '10');
+      assert.deepEqual(errors, []);
+    });
+  }
+});
+
 test('compact touch layout, post-midnight entry, HTML-safe recipient and unavailable storage', async t => {
   const page = await browser.newPage({
     ...devices['iPhone 13'], viewport: { width: 320, height: 568 }, reducedMotion: 'reduce',

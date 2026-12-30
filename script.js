@@ -30,15 +30,18 @@ const storage = {
 const wishesKey = 'tiny-2027:wishes';
 const soundKey = 'tiny-2027:muted';
 const recipient = Array.from((query.get('to') || '').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu, '').trim()).slice(0, 48).join('') || config.recipient;
+const countdownConfig = config.countdown ?? {};
 const defaultTarget = '2027-01-01T00:00:00+07:00';
 const defaultTargetMs = Date.parse(defaultTarget);
-const parsedTargetMs = typeof config.countdown?.target === 'string' ? Date.parse(config.countdown.target) : NaN;
+const configuredTarget = typeof countdownConfig.target === 'string' ? countdownConfig.target.trim() : '';
+const hasTimeZone = /T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(configuredTarget);
+const parsedTargetMs = hasTimeZone ? Date.parse(configuredTarget) : NaN;
 const hasValidTarget = Number.isFinite(parsedTargetMs);
 const targetMs = hasValidTarget ? parsedTargetMs : defaultTargetMs;
 if (!hasValidTarget) {
-  console.warn(`Invalid countdown.target (${String(config.countdown?.target)}); falling back to ${defaultTarget}.`);
+  console.warn(`Invalid countdown.target or missing timezone. Falling back to ${defaultTarget}.`);
 }
-const experienceSeconds = clamp(Math.floor(Number(config.countdown?.experienceSeconds)) || 10, 1, 600);
+const experienceSeconds = clamp(Math.floor(Number(countdownConfig.experienceSeconds)) || 10, 1, 600);
 function formatTargetClock(ms) {
   try {
     const parts = new Intl.DateTimeFormat('vi-VN', {
@@ -384,7 +387,7 @@ function countdown(local) {
   const celebration = $('#celebration');
   const year = $('#new-year');
   const flight = $('#flight-next');
-  const canExperience = config.countdown.allowExperience !== false;
+  const canExperience = countdownConfig.allowExperience !== false;
   let mode, deadline, previous, timer = 0, celebrated = false, zeroPending = false;
   let cycle = new SceneScope();
 
@@ -500,7 +503,7 @@ function countdown(local) {
     clearTimeout(timer);
     cycle.stop();
   }, { once: true });
-  const wantsExperience = (query.get('mode') || config.countdown.defaultMode) === 'experience';
+  const wantsExperience = (query.get('mode') || countdownConfig.defaultMode) === 'experience';
   start(canExperience && wantsExperience ? 'experience' : 'real');
 }
 
