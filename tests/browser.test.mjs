@@ -378,3 +378,43 @@ test('visitors can copy the share link manually when native sharing and clipboar
   assert.equal(await link.inputValue(), address);
   assert.match(await page.locator('#share-status').textContent(), /Sao chép liên kết/);
 });
+
+test('midnight particle fireworks follow the original horse/goat act, load real sound samples and replay', async t => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  t.after(() => page.close());
+  const errors = [], samples = new Set();
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', response => {
+    if (response.ok() && /fireworks-(launch|boom|crackle)\.mp3$/.test(response.url())) samples.add(response.url().split('/').pop());
+  });
+  await page.clock.install({ time: new Date('2026-12-31T13:00:00.000Z') });
+  await page.goto(url);
+  await page.evaluate(async () => {
+    const { Soundtrack } = await import('./audio.js?v=2027-fireworks-1');
+    window.midnightCues = [];
+    const original = Soundtrack.prototype.firework;
+    Soundtrack.prototype.firework = function (name, pan, amount) {
+      window.midnightCues.push({ name, pan, amount, phase: document.querySelector('#year-act').dataset.phase });
+      return original.call(this, name, pan, amount);
+    };
+  });
+  await reachClock(page);
+  await page.locator('.year-horse svg').waitFor({ state: 'attached' });
+  await page.locator('.year-goat svg').waitFor({ state: 'attached' });
+  await page.locator('#experience-button').click();
+  await page.clock.runFor(12_500);
+  await page.locator('#year-act[data-phase="complete"]').waitFor();
+  await page.clock.runFor(3_000);
+  const cues = await page.evaluate(() => window.midnightCues);
+  assert.ok(cues.length > 8);
+  assert.ok(cues.every(cue => cue.phase === 'complete'));
+  assert.ok(cues.some(cue => cue.name === 'launch') && cues.some(cue => cue.name === 'boom'));
+  assert.ok(cues.some(cue => cue.pan < 0) && cues.some(cue => cue.pan > 0));
+  assert.deepEqual([...samples].sort(), ['fireworks-boom.mp3', 'fireworks-crackle.mp3', 'fireworks-launch.mp3']);
+  await page.locator('#celebration-experience').click();
+  const cueCount = await page.evaluate(() => window.midnightCues.length);
+  await page.clock.runFor(1000);
+  assert.equal(await page.evaluate(() => window.midnightCues.length), cueCount);
+  await noOverflow(page);
+  assert.deepEqual(errors, []);
+});

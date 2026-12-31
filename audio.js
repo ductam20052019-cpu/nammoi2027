@@ -11,6 +11,11 @@ export class Soundtrack {
     this.started = false;
     this.unlocking = false;
     this.unlocked = false;
+    this.fireworkBuffers = new Map();
+    this.fireworkVoices = new Set();
+    this.fireworkBus = null;
+    this.duck = 1;
+    this.duckTimer = 0;
   }
 
   resetForGesture() {
@@ -87,6 +92,15 @@ export class Soundtrack {
       this.effectsGain = this.context.createGain();
       this.effectsGain.gain.value = .35;
       this.effectsGain.connect(this.context.destination);
+      // Keep overlapping reports from clipping while leaving existing UI cues untouched.
+      this.fireworkBus = this.context.createDynamicsCompressor();
+      this.fireworkBus.threshold.value = -15;
+      this.fireworkBus.knee.value = 13;
+      this.fireworkBus.ratio.value = 5;
+      this.fireworkBus.attack.value = .003;
+      this.fireworkBus.release.value = .23;
+      this.fireworkBus.connect(this.effectsGain);
+      this.loadFireworks();
     } catch {
       this.effectsGain = null;
     }
@@ -98,6 +112,7 @@ export class Soundtrack {
       this.unlock();
       return;
     }
+    this.stopFireworks();
     cancelAnimationFrame(this.volumeFrame);
     this.unlocked = false;
     if (this.music) {
@@ -113,17 +128,17 @@ export class Soundtrack {
   }
 
   musicVolume() {
-    return Math.min(1, (this.config.volume ?? .46) * this.level);
+    return Math.min(1, (this.config.volume ?? .46) * this.level * this.duck);
   }
 
-  fade() {
+  fade(ms = 700) {
     if (!this.music || this.muted) return;
     const target = this.musicVolume();
     cancelAnimationFrame(this.volumeFrame);
     const initial = this.music.volume;
     const start = performance.now();
     const step = now => {
-      const phase = Math.min(1, (now - start) / 700);
+      const phase = Math.min(1, (now - start) / ms);
       this.music.volume = initial + (target - initial) * phase;
       if (phase < 1) this.volumeFrame = requestAnimationFrame(step);
     };
@@ -132,6 +147,7 @@ export class Soundtrack {
 
   syncVisibility() {
     if (document.hidden) {
+      this.stopFireworks();
       cancelAnimationFrame(this.volumeFrame);
       this.music?.pause();
       try {
@@ -139,6 +155,74 @@ export class Soundtrack {
       } catch {}
     } else if (this.started && !this.muted) {
       this.unlock();
+    }
+  }
+
+  loadFireworks() {
+    // Load on first user gesture alongside the original music; play() is not required
+    // on these files. Decoding can complete while the visitor goes through Tiny's story.
+    for (const name of ['launch', 'boom', 'crackle']) {
+      fetch(new URL(`./assets/audio/fireworks-${name}.mp3`, import.meta.url))
+        .then(response => response.ok ? response.arrayBuffer() : Promise.reject(new Error('Firework sample unavailable')))
+        .then(bytes => this.context.decodeAudioData(bytes))
+        .then(buffer => this.fireworkBuffers.set(name, buffer))
+        .catch(() => {}); // Existing Web Audio cue is available if an asset fails.
+    }
+  }
+
+  duckMusic() {
+    if (this.muted || document.hidden) return;
+    this.duck = .30;
+    this.fade(90);
+    clearTimeout(this.duckTimer);
+    this.duckTimer = setTimeout(() => {
+      this.duck = 1;
+      this.duckTimer = 0;
+      this.fade(680);
+    }, 950);
+  }
+
+  firework(name, pan = 0, amount = 1) {
+    if (this.muted || document.hidden || this.context?.state !== 'running' || !this.effectsGain) return;
+    const buffer = this.fireworkBuffers.get(name);
+    if (!buffer || !this.fireworkBus) {
+      // Nonblocking fallback for delayed decoding or browsers without audio assets.
+      if (name === 'boom') this.cue('fireworks');
+      return;
+    }
+    if (this.fireworkVoices.size >= 10) return;
+    if (name === 'boom') this.duckMusic();
+    const source = this.context.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = name === 'launch' ? .94 + Math.random() * .15 : .92 + Math.random() * .16;
+    const volume = this.context.createGain();
+    volume.gain.value = Math.max(0, Math.min(1, amount)) * ({ launch: .58, boom: 1.6, crackle: .85 }[name] || .7);
+    source.connect(volume);
+    let panner;
+    if (typeof this.context.createStereoPanner === 'function') {
+      panner = this.context.createStereoPanner();
+      panner.pan.value = Math.max(-1, Math.min(1, pan));
+      volume.connect(panner).connect(this.fireworkBus);
+    } else volume.connect(this.fireworkBus);
+    this.fireworkVoices.add(source);
+    source.onended = () => {
+      this.fireworkVoices.delete(source);
+      source.disconnect(); volume.disconnect(); panner?.disconnect();
+    };
+    // Light arrives just before the distant air-pressure report.
+    source.start(this.context.currentTime + (name === 'boom' ? .045 : 0));
+  }
+
+  stopFireworks() {
+    for (const source of this.fireworkVoices) {
+      try { source.stop(); } catch {}
+    }
+    this.fireworkVoices.clear();
+    clearTimeout(this.duckTimer);
+    this.duckTimer = 0;
+    if (this.duck !== 1) {
+      this.duck = 1;
+      this.fade(400);
     }
   }
 

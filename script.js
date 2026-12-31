@@ -1,6 +1,6 @@
 import config from './config.js?v=2027-audio-4';
-import { NightEffects } from './night.js';
-import { Soundtrack } from './audio.js?v=2027-year-1';
+import { NightEffects } from './night.js?v=2027-fireworks-1';
+import { Soundtrack } from './audio.js?v=2027-fireworks-1';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -500,11 +500,13 @@ function countdown(local) {
     year.setAttribute('aria-label', 'Chúc mừng năm mới 2027');
     yearCount.textContent = '✦ Chúc mừng năm mới ✦';
     tryAudio(() => {
-      sound.setLevel(1.4);
-      sound.cue('fireworks');
+      sound.setLevel(1.12);
     });
     if (!document.hidden) {
-      sky.fireworks(true);
+      const showing = sky.midnightFireworks((event, pan, amount) => {
+        tryAudio(() => sound.firework(event, pan, amount));
+      });
+      if (!showing) tryAudio(() => sound.cue('fireworks'));
       year.focus({ preventScroll: true });
     }
     flight.hidden = false;
@@ -585,6 +587,7 @@ function countdown(local) {
 
   function start(nextMode) {
     if (celebrated) {
+      sound.stopFireworks();
       sky.clearScene();
       stage.classList.remove('celebrating');
     }
@@ -625,10 +628,16 @@ function countdown(local) {
     start('real');
     if (!celebrated && canExperience) expButton.focus({ preventScroll: true });
   });
-  local.on(document, 'visibilitychange', () => { if (!document.hidden) tick(); });
+  local.on(document, 'visibilitychange', () => {
+    if (document.hidden) sound.stopFireworks();
+    else tick();
+  });
+  local.on(motion, 'change', () => { if (motion.matches) sound.stopFireworks(); });
   local.signal.addEventListener('abort', () => {
     clearTimeout(timer);
     cycle.stop();
+    sound.stopFireworks();
+    sky.celebrationShow = null;
   }, { once: true });
   const wantsExperience = (query.get('mode') || countdownConfig.defaultMode) === 'experience';
   start(canExperience && wantsExperience ? 'experience' : 'real');

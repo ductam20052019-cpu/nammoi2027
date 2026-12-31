@@ -1,3 +1,5 @@
+import { CelebrationShow } from './celebration.js?v=2027-fireworks-1';
+
 const TAU = Math.PI * 2;
 const random = (min, max) => min + Math.random() * (max - min);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -80,6 +82,7 @@ export class NightEffects {
     this.trail = null;
     this.morph = null;
     this.shellIndex = 0;
+    this.celebrationShow = null;
     this.w = 0;
     this.h = 0;
 
@@ -136,6 +139,7 @@ export class NightEffects {
   }
 
   clearScene(keepMorph = false) {
+    this.celebrationShow = null;
     this.bits.length = 0;
     this.rockets.length = 0;
     this.bursts.length = 0;
@@ -349,6 +353,12 @@ export class NightEffects {
     }
   }
 
+  midnightFireworks(cue) {
+    if (this.reduced.matches || !this.context || document.hidden) return false;
+    this.celebrationShow = new CelebrationShow({ lite: this.lite, cue });
+    return true;
+  }
+
   fireworks(grand = false) {
     if (this.reduced.matches || !this.context) return;
     const positions = grand
@@ -517,6 +527,9 @@ export class NightEffects {
     this.drawTrail(ctx, dt);
     this.drawMorph(ctx, dt);
     this.drawLanterns(ctx, dt);
+    if (this.celebrationShow && !this.celebrationShow.draw(ctx, dt, w, h)) {
+      this.celebrationShow = null;
+    }
 
     const limit = this.lite ? 420 : 1050;
     if (this.bits.length > limit) this.bits.splice(0, this.bits.length - limit);

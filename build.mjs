@@ -7,8 +7,9 @@ await mkdir(output);
 const publicFiles = [
   'index.html', 'favicon.svg',
   'styles.css', 'intro.css', 'year-transition.css',
-  'script.js', 'config.js', 'audio.js', 'night.js',
+  'script.js', 'config.js', 'audio.js', 'night.js', 'celebration.js',
   'assets/fonts', 'assets/audio/new-year-bgm.mp3',
+  'assets/audio/fireworks-launch.mp3', 'assets/audio/fireworks-boom.mp3', 'assets/audio/fireworks-crackle.mp3',
   'assets/images/tiny.webp', 'assets/images/night-lake.webp',
   'assets/images/night-lake-mobile.webp', 'assets/images/new-year-horse.svg',
   'assets/images/new-year-goat.svg', 'assets/images/social-preview.jpg',
