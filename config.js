@@ -2,9 +2,10 @@ export default {
   recipient: 'Cậu',
   sender: 'Tiny',
   dialogue: [
-    'Psst... Cậu ơi!',
-    '2026 sắp trở thành một kỷ niệm rồi đó.',
-    'Cậu có muốn cùng Tiny bước sang năm 2027 không?',
+    'Ơ... Cậu đến rồi à?',
+    'Tiny đang đợi cậu đấy!',
+    '2026 sắp trở thành một kỷ niệm rồi.',
+    'Cùng Tiny chào đón năm 2027 nhé!',
   ],
   reflections: [
     'Cảm ơn vì đã cố gắng suốt một năm qua.',
@@ -20,12 +21,7 @@ export default {
     'Năm mới rồi, hãy yêu thương bản thân nhiều hơn.',
     'Happy New Year 2027!',
   ],
-  memories: [
-    { src: './assets/images/memories.webp', position: 0, alt: 'Bình minh trên những lớp đồi phủ sương ở Đà Lạt', caption: 'Những sớm bình yên' },
-    { src: './assets/images/memories.webp', position: 1, alt: 'Ánh đèn lồng vàng trên phố Hội An', caption: 'Những đêm rực rỡ' },
-    { src: './assets/images/memories.webp', position: 2, alt: 'Hoàng hôn hồng trên bãi biển', caption: 'Những ngày rong ruổi' },
-  ],
-  music: { src: './assets/audio/spring-in-bloom.mp3', volume: .46 },
+  music: { src: './assets/audio/new-year-bgm.mp3', volume: .46 },
   countdown: {
     target: '2027-01-01T00:00:00+07:00',
     experienceSeconds: 10,

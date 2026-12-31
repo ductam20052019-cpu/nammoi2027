@@ -14,9 +14,9 @@ Mở [Tiny trên máy](http://127.0.0.1:4173/). Trang tĩnh sử dụng ES modul
 
 ## Kịch bản
 
-1. Tiny chớp mắt, nhìn theo chuột hoặc chạm và gõ từng dòng chào.
+1. Chạm nhẹ để đánh thức Tiny trong bóng tối. Tiny nhìn theo chuột hoặc tay chạm, gõ lời chào rồi hé mở bầu trời giao thừa.
 2. Giữ hoặc chạm nút để tăng năng lượng từ 0% đến 100% và mở cổng ánh sáng.
-3. Đọc lại lời nhắn năm cũ giữa ba ảnh Polaroid. Nút tạm biệt làm số 2026 tan thành hạt.
+3. Đọc lời tạm biệt năm cũ giữa ánh sáng vàng. Nút tạm biệt làm số 2026 tan thành hạt.
 4. Đồng hồ thực đếm tới 00:00 ngày 01/01/2027 theo giờ Việt Nam. Chế độ trải nghiệm đếm 10 giây. Tại mốc 0, các hạt tạo số 2027 cùng pháo hoa, confetti, sao băng và phản chiếu trên hồ.
 5. Máy bay giấy để lại vệt sáng và đáp xuống thành phong bì.
 6. Bấm phong bì để phá dấu sáp, mở nắp và đọc thư. Có thể hiện ngay toàn bộ lời thư.
@@ -31,7 +31,6 @@ Các mục dưới đây có thể chỉnh trong [config.js](./config.js).
 | --- | --- |
 | `recipient`, `sender` | Tên người nhận và chữ ký. `?to=Ng%E1%BB%8Dc` đặt tên người nhận thành Ngọc. |
 | `dialogue`, `reflections`, `letter` | Lời thoại, lời tạm biệt và từng đoạn thư. |
-| `memories` | Tối đa ba ảnh. Với ảnh riêng, đặt `src`, `alt`, `caption` và bỏ `position`. `position: 0/1/2` dành cho các ô của bộ ba ảnh mặc định. |
 | `music.src`, `music.volume` | Đường dẫn âm thanh được phép sử dụng và mức âm lượng. Âm thanh mở sau thao tác đầu tiên. |
 | `countdown.target` | Thời điểm ISO 8601 có độ lệch múi giờ. Mặc định là `2027-01-01T00:00:00+07:00`. |
 | `countdown.experienceSeconds`, `countdown.defaultMode`, `countdown.allowExperience` | Thời lượng, chế độ khởi đầu và quyền chuyển sang trải nghiệm. `?mode=experience` mở đồng hồ trải nghiệm khi đến cảnh giao thừa. |
@@ -42,13 +41,12 @@ Các mục dưới đây có thể chỉnh trong [config.js](./config.js).
 ## Tham chiếu và tài nguyên
 
 - Bản local `20-10-main` có cùng Git remote với repository tham chiếu. Trong bản đó, `index.html` và `original.html` giống nhau. `story.js` quản lý trạng thái cảnh, vị trí và chớp mắt, nạp pin từ 80% bằng một thao tác, rồi chạy CSS cất cánh và báo giao thư. `gift-letter.js` nhận sự kiện đến nơi, mở nắp rồi mới hiện thư. Logic nhạc cũ dùng đồng hồ phát và một mốc 9,7 giây. Bản Tiny 2027 giữ mắt cyan và miệng đặc trưng, chuyển sang nạp pin bằng giữ hoặc chạm, điều khiển cảnh bằng các thao tác rõ ràng và đồng bộ cao trào theo đồng hồ giao thừa. [Repository 20/10](https://github.com/ductam20052019-cpu/20-10)
-- Nhạc nền piano *Spring in Bloom* của valeriigomeniuk, từ bản local của dự án 20/10. Cảnh đếm ngược điều chỉnh âm lượng theo từng giây. Tiếng nút, sạc, mở giấy, thả đèn và pháo hoa được tạo bằng Web Audio tại thời điểm tương tác. [Nguồn nhạc và giấy phép Pixabay](https://pixabay.com/music/solo-piano-spring-in-bloom-495309/)
+- Nhạc nền dùng phần âm thanh từ tệp `balal.mp3.mp4`. Cảnh đếm ngược điều chỉnh âm lượng theo từng giây. Tiếng nút, sạc, mở giấy, thả đèn và pháo hoa được tạo bằng Web Audio tại thời điểm tương tác.
 - Playfair Display, Be Vietnam Pro và Charm được phục vụ từ `assets/fonts/` cùng giấy phép OFL. Ảnh WebP nằm trong `assets/images/` và ảnh kỷ niệm được tải khi đến cảnh tương ứng.
 
 ### Ảnh trong bản V2
 
 - `night-lake.webp` và `night-lake-mobile.webp` là hai khung nền thành phố ven nước với pháo hoa. `tiny.webp` là Tiny đội mũ đỏ, có vùng màn hình tối để ghép mắt tương tác. Ba tệp này đã có trong workspace trước khi tích hợp V2.
-- `memories.webp` là bộ ba ảnh minh họa do ImageGen tạo, gồm bình minh đồi sương Đà Lạt, phố đèn lồng Hội An và bờ biển Việt Nam dưới mây hồng. Có thể thay chúng bằng ảnh cá nhân.
 
 ## Kiểm thử
 

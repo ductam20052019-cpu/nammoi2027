@@ -27,12 +27,151 @@ async function chargeByKeyboard(page) {
   await page.locator('#portal-button').click();
 }
 
+async function wakeTiny(page, touch = false) {
+  const wake = page.locator('#wake-tiny');
+  if (touch) await wake.tap();
+  else await wake.click();
+  await chapter(page, 'charge');
+}
+
 async function reachClock(page) {
-  await page.getByRole('button', { name: /Đi thôi/ }).click();
+  await wakeTiny(page);
   await chargeByKeyboard(page);
   await page.locator('#farewell').click();
   await chapter(page, 'countdown');
 }
+
+async function verifyOpeningHandoff(page, touch = false) {
+  await page.locator('#greeting').getByText('Ơ... Cậu đến rồi à?', { exact: true }).waitFor();
+  await page.locator('#greeting').getByText('Cùng Tiny chào đón năm 2027 nhé!', { exact: true }).waitFor();
+  assert.equal(await page.locator('#greeting > div').count(), 4);
+  await page.locator('.film[data-opening="reveal"] #intro-title').waitFor();
+  await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.sky')).opacity) > .9);
+  await chapter(page, 'charge');
+  const charge = page.locator('#charge-button');
+  if (touch) await charge.tap();
+  else await charge.click();
+  assert.ok(Number(await page.locator('#charge-meter').getAttribute('value')) > 0);
+}
+
+test('a background click wakes Tiny and reaches interactive charging even when audio is denied', async t => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  t.after(() => page.close());
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    window.audioAttempts = 0;
+    HTMLMediaElement.prototype.play = function () {
+      window.audioAttempts++;
+      return Promise.reject(new DOMException('Playback blocked', 'NotAllowedError'));
+    };
+  });
+  await page.goto(url);
+  await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('#wake-tiny span')).opacity) > .7);
+  assert.equal(await page.evaluate(() => window.audioAttempts), 0);
+  await page.mouse.click(25, 110);
+  await page.locator('#opening-face[data-expression="surprised"]').waitFor();
+  assert.equal(await page.evaluate(() => window.audioAttempts), 1);
+  await page.mouse.click(30, 120, { clickCount: 2 });
+  await verifyOpeningHandoff(page);
+  assert.deepEqual(errors, []);
+});
+
+test('the sound-on link clears saved mute and still waits for a real wake gesture', async t => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  t.after(() => page.close());
+  await page.addInitScript(() => {
+    localStorage.setItem('tiny-2027:muted', 'true');
+    const play = HTMLMediaElement.prototype.play;
+    window.tinyTracks = [];
+    HTMLMediaElement.prototype.play = function (...args) {
+      window.tinyTracks.push(this);
+      return play.apply(this, args);
+    };
+  });
+  const address = new URL(url);
+  address.searchParams.set('sound', 'on');
+  address.searchParams.set('to', 'Tiny');
+  await page.goto(address.href);
+  assert.equal(new URL(page.url()).searchParams.has('sound'), false);
+  assert.equal(new URL(page.url()).searchParams.get('to'), 'Tiny');
+  assert.equal(await page.evaluate(() => localStorage.getItem('tiny-2027:muted')), 'false');
+  assert.equal(await page.evaluate(() => window.tinyTracks.length), 0);
+  await page.mouse.click(25, 110);
+  await page.waitForFunction(() => window.tinyTracks.some(media =>
+    media.currentSrc.endsWith('/new-year-bgm.mp3') && media.currentTime > 0 && !media.paused && !media.muted && media.volume > 0
+  ));
+});
+
+test('the soundtrack emits decoded audio when the effects AudioContext cannot resume', async t => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  t.after(() => page.close());
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    const NativeContext = window.AudioContext;
+    window.AudioContext = class extends NativeContext {
+      constructor() {
+        super();
+        NativeContext.prototype.suspend.call(this);
+      }
+      resume() {
+        return Promise.reject(new DOMException('Effects audio is blocked', 'NotAllowedError'));
+      }
+    };
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (...args) {
+      if (!window.tinyAudioProbe) {
+        const context = new NativeContext();
+        const analyser = context.createAnalyser();
+        const samples = new Float32Array(analyser.fftSize);
+        window.tinyAudioProbe = { media: this, analyser, samples };
+        context.resume().catch(() => {});
+        this.addEventListener('playing', () => {
+          const stream = this.captureStream();
+          context.createMediaStreamSource(stream).connect(analyser);
+        }, { once: true });
+      }
+      return play.apply(this, args);
+    };
+  });
+  await page.goto(url);
+  assert.equal(await page.evaluate(() => Boolean(window.tinyAudioProbe)), false);
+  await page.mouse.click(25, 110);
+  await page.waitForFunction(() => {
+    const probe = window.tinyAudioProbe;
+    if (!probe || probe.media.paused || probe.media.muted || probe.media.volume <= 0 || probe.media.currentTime < .25) return false;
+    probe.analyser.getFloatTimeDomainData(probe.samples);
+    return probe.samples.some(sample => Math.abs(sample) > .001);
+  });
+  await chapter(page, 'charge');
+  assert.deepEqual(errors, []);
+});
+
+test('a touch on the opening is kept while the story script is still loading', async t => {
+  const page = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } });
+  t.after(() => page.close());
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  let releaseScript;
+  const scriptCanLoad = new Promise(resolve => { releaseScript = resolve; });
+  await page.route(address => address.pathname.endsWith('/script.js'), async route => {
+    await scriptCanLoad;
+    await route.continue();
+  });
+  try {
+    await page.goto(url, { waitUntil: 'commit' });
+    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('#wake-tiny span')).opacity) > .7);
+    await page.touchscreen.tap(195, 422);
+    await page.locator('#opening-face[data-expression="surprised"]').waitFor({ timeout: 1000 });
+    assert.equal(await page.locator('#wake-tiny').isVisible(), false);
+  } finally {
+    releaseScript();
+  }
+  await page.waitForLoadState('domcontentloaded');
+  await verifyOpeningHandoff(page, true);
+  assert.deepEqual(errors, []);
+});
 
 test('desktop runs the eight scenes with audio, a personal letter and a replay', async t => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -57,12 +196,23 @@ test('desktop runs the eight scenes with audio, a personal letter and a replay',
   await page.clock.install({ time: new Date('2026-12-30T16:53:15.000Z') });
   await page.goto(new URL('?to=Ng%E1%BB%8Dc', url).href);
   await chapter(page, 'intro');
-  await page.locator('#greeting').getByText(/cùng Tiny bước sang năm 2027/).waitFor();
   assert.equal(await page.evaluate(() => window.tinyMedia.length), 0);
-  assert.equal(await page.locator('.tiny').evaluate(el => el.style.getPropertyValue('--eye-x')), '');
+  assert.equal(await page.locator('.film').getAttribute('data-opening'), 'sleep');
+  assert.equal(await page.locator('.top').isVisible(), false);
+  assert.equal(await page.locator('.sky').evaluate(el => getComputedStyle(el).opacity), '0');
+  assert.equal(await page.locator('.tiny-set').evaluate(el => getComputedStyle(el).opacity), '0');
+  await page.locator('#opening-face.blinking').waitFor();
   await page.mouse.move(1210, 250);
-  await page.waitForFunction(() => document.querySelector('.tiny').style.getPropertyValue('--eye-x') !== '');
-  await page.getByRole('button', { name: /Đi thôi/ }).click();
+  await page.waitForFunction(() => parseFloat(document.querySelector('#opening-face').style.getPropertyValue('--look-x')) > 0);
+  await page.locator('#wake-tiny').click();
+  await page.locator('#opening-face[data-expression="surprised"]').waitFor();
+  await page.mouse.click(940, 460);
+  assert.equal(await page.locator('.film').getAttribute('data-opening'), 'dialogue');
+  await page.locator('#opening-face[data-expression="happy"]').waitFor();
+  await page.locator('#greeting').getByText('Cùng Tiny chào đón năm 2027 nhé!', { exact: true }).waitFor();
+  assert.equal(await page.locator('#greeting > div').count(), 4);
+  await page.locator('.film[data-opening="embers"]').waitFor();
+  await page.locator('.film[data-opening="reveal"] #intro-title').waitFor();
   await chapter(page, 'charge');
   await page.waitForFunction(() => window.tinyMedia.some(media => media.currentTime > 0 && !media.paused));
   await page.locator('.sound').click();
@@ -79,9 +229,10 @@ test('desktop runs the eight scenes with audio, a personal letter and a replay',
   assert.equal(await page.locator('#charge-value').textContent(), '100%');
   await page.locator('#portal-button').click();
   await chapter(page, 'memories');
-  await page.waitForFunction(() => [...document.querySelectorAll('.polaroid img')].every(image => image.complete && image.naturalWidth > 0));
-  assert.equal(await page.locator('.polaroid').count(), 3);
+  assert.equal(await page.locator('#memories :is(figure, picture, img)').count(), 0);
+  assert.equal(await page.locator('#reflections p').count(), 4);
   await page.locator('#farewell').click();
+  await page.locator('#stage[data-scene="memories"].dissolving').waitFor();
   await chapter(page, 'countdown');
   const values = await page.locator('#real-clock b').allTextContents();
   assert.deepEqual(values.slice(0, 3), ['01', '00', '06']);
@@ -110,7 +261,9 @@ test('desktop runs the eight scenes with audio, a personal letter and a replay',
   await noOverflow(page);
   await page.locator('#replay').click();
   await chapter(page, 'intro');
-  await page.getByRole('button', { name: /Đi thôi/ }).click();
+  assert.equal(await page.locator('.film').getAttribute('data-opening'), 'sleep');
+  assert.ok(await page.evaluate(() => window.tinyMedia.every(media => media.paused)));
+  await wakeTiny(page);
   await chapter(page, 'charge');
   assert.equal(await page.locator('#charge-value').textContent(), '0%');
   assert.deepEqual(diagnostics, []);
@@ -143,7 +296,7 @@ test('missing or timezone-less countdown config keeps Vietnamese midnight across
       subtest.after(() => page.close());
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.route('**/config.js', async route => {
+      await page.route(address => address.pathname.endsWith('/config.js'), async route => {
         const response = await route.fetch();
         const body = await response.text();
         assert.notEqual(body.replace(pattern, replacement), body, 'The test must modify the countdown config');
@@ -176,7 +329,7 @@ test('compact touch layout, post-midnight entry, HTML-safe recipient and unavail
   await page.clock.setFixedTime(new Date('2027-01-01T02:05:00.000Z'));
   await page.goto(address.href);
   await noOverflow(page);
-  await page.getByRole('button', { name: /Đi thôi/ }).tap();
+  await wakeTiny(page, true);
   await chapter(page, 'charge');
   for (let i = 0; i < 10; i++) await page.locator('#charge-button').tap();
   assert.equal(await page.locator('#charge-value').textContent(), '100%');

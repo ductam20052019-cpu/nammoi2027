@@ -5,26 +5,37 @@ export class Soundtrack {
     this.level = .74;
     this.music = null;
     this.context = null;
-    this.musicGain = null;
     this.effectsGain = null;
     this.volumeFrame = 0;
     this.initialized = false;
+    this.started = false;
     this.unlocking = false;
     this.unlocked = false;
   }
 
+  resetForGesture() {
+    this.started = false;
+    this.unlocked = false;
+    cancelAnimationFrame(this.volumeFrame);
+    this.music?.pause();
+    if (this.music?.readyState) this.music.currentTime = 0;
+  }
+
   unlock() {
     if (this.muted || document.hidden) return;
+    this.started = true;
     if (!this.initialized) this.setup();
-    if (this.context?.state !== 'running') {
+    if (this.context) {
       try {
-        this.context?.resume()?.catch(() => {});
+        if (this.effectsGain) this.effectsGain.gain.value = .35;
+        if (this.context.state !== 'running') this.context.resume()?.catch(() => {});
       } catch {}
     }
     if (!this.music) {
       this.unlocked = Boolean(this.context && this.context.state === 'running');
       return;
     }
+    this.music.muted = false;
     if (!this.music.paused) {
       this.unlocked = true;
       this.fade();
@@ -36,8 +47,8 @@ export class Soundtrack {
       const attempt = this.music.play();
       if (attempt && typeof attempt.then === 'function') {
         attempt.then(() => {
-          this.unlocked = !this.muted;
-          if (!this.muted && !document.hidden) this.fade();
+          this.unlocked = this.started && !this.muted;
+          if (this.unlocked && !document.hidden) this.fade();
           else this.music?.pause();
         }).catch(() => {
           this.unlocked = false;
@@ -64,6 +75,7 @@ export class Soundtrack {
         this.music.loop = true;
         this.music.setAttribute('playsinline', '');
         this.music.src = this.config.src;
+        this.music.volume = this.musicVolume();
       } catch {
         this.music = null;
       }
@@ -75,14 +87,8 @@ export class Soundtrack {
       this.effectsGain = this.context.createGain();
       this.effectsGain.gain.value = .35;
       this.effectsGain.connect(this.context.destination);
-      if (this.music) {
-        this.musicGain = this.context.createGain();
-        this.musicGain.gain.value = 0;
-        this.context.createMediaElementSource(this.music).connect(this.musicGain);
-        this.musicGain.connect(this.context.destination);
-      }
     } catch {
-      this.musicGain = null;
+      this.effectsGain = null;
     }
   }
 
@@ -90,18 +96,15 @@ export class Soundtrack {
     this.muted = Boolean(value);
     if (!this.muted) {
       this.unlock();
-      this.fade();
       return;
     }
     cancelAnimationFrame(this.volumeFrame);
     this.unlocked = false;
-    if (this.effectsGain && this.context) {
-      this.effectsGain.gain.setValueAtTime(0, this.context.currentTime);
-    }
     if (this.music) {
       this.music.muted = true;
       this.music.pause();
     }
+    if (this.effectsGain) this.effectsGain.gain.value = 0;
   }
 
   setLevel(level) {
@@ -109,18 +112,13 @@ export class Soundtrack {
     this.fade();
   }
 
+  musicVolume() {
+    return Math.min(1, (this.config.volume ?? .46) * this.level);
+  }
+
   fade() {
     if (!this.music || this.muted) return;
-    this.music.muted = false;
-    const target = Math.min(1, (this.config.volume ?? .46) * this.level);
-    if (this.effectsGain) this.effectsGain.gain.setValueAtTime(.35, this.context.currentTime);
-    if (this.musicGain) {
-      const { currentTime } = this.context;
-      const param = this.musicGain.gain;
-      param.cancelScheduledValues(currentTime);
-      param.setTargetAtTime(target, currentTime, .24);
-      return;
-    }
+    const target = this.musicVolume();
     cancelAnimationFrame(this.volumeFrame);
     const initial = this.music.volume;
     const start = performance.now();
@@ -139,7 +137,7 @@ export class Soundtrack {
       try {
         this.context?.suspend()?.catch(() => {});
       } catch {}
-    } else if (!this.muted && (this.music || this.context)) {
+    } else if (this.started && !this.muted) {
       this.unlock();
     }
   }
@@ -151,6 +149,24 @@ export class Soundtrack {
       this.noise(now, .48, 115, .58);
       this.noise(now + .095, .58, 1700, .28);
       this.noise(now + .39, .39, 210, .37);
+    } else if (name === 'year-sneak') {
+      const pitch = 310 + (intensity % 3) * 65;
+      this.tone(now, pitch, pitch * 1.28, .055, .075);
+    } else if (name === 'year-gasp') {
+      this.tone(now, 330, 820, .14, .13);
+      this.tone(now + .09, 760, 940, .08, .09);
+    } else if (name === 'year-kick') {
+      this.noise(now, .085, 210, .36);
+      this.tone(now + .01, 155, 680, .15, .22);
+      this.tone(now + .11, 660, 290, .14, .14);
+      this.tone(now + .17, 740, 260, .42, .11);
+    } else if (name === 'year-land') {
+      this.noise(now, .06, 260, .18);
+      this.tone(now, 520, 175, .13, .18);
+      this.tone(now + .12, 260, 440, .11, .11);
+    } else if (name === 'year-dance') {
+      this.tone(now, 523, 587, .08, .09);
+      this.tone(now + .11, 659, 784, .11, .1);
     } else if (name === 'letter') {
       this.noise(now, .31, 1600, .25);
       this.noise(now + .17, .25, 2300, .18);

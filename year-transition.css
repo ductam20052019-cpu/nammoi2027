@@ -1,0 +1,983 @@
+.celebration:has(.year-act) {
+  padding-bottom: 0;
+  grid-template-rows: 1.5rem auto minmax(4.5rem, auto);
+}
+
+.year-act {
+  --goat-standoff: .78em;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  min-height: clamp(185px, 39vw, 330px);
+  overflow: visible;
+}
+
+/* Keep "202" rock-solid stationary across all phases; slight optical offset centers "2027 + Goat". */
+.year-act .year {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  font: 600 clamp(2.9rem, 12.6vw, 9.5rem)/1 var(--body, sans-serif);
+  color: #fff2cd;
+  letter-spacing: -.065em;
+  text-shadow: 0 .055em 0 #956bd1, 0 .08em .13em #110c2b;
+  transform: translateX(-.22em);
+}
+
+.year-prefix {
+  display: inline-block;
+  flex: none;
+}
+
+.year-slot {
+  display: inline-grid;
+  position: relative;
+  width: .71em;
+  text-align: left;
+  color: #ffe789;
+  isolation: isolate;
+}
+
+.year-exit,
+.year-seven {
+  grid-area: 1 / 1;
+  position: relative;
+  transform-origin: center 72%;
+}
+
+.year-six,
+.year-seven {
+  display: block;
+  transform-origin: 50% 58%;
+}
+
+.year-seven {
+  color: #ffe896;
+  text-shadow: 0 .055em 0 #8a63cc, 0 .08em .14em #110c2b, 0 0 .22em #a4f7e059;
+  visibility: hidden;
+  transform-origin: 50% 88%;
+}
+
+/* Character stages & ground shadows */
+.year-horse,
+.goat-stage {
+  pointer-events: none;
+  position: absolute;
+  width: .88em;
+}
+
+.year-horse {
+  left: .68em;
+  bottom: -.06em;
+  transform-origin: 50% 88%;
+}
+
+.goat-stage {
+  left: .72em;
+  bottom: -.08em;
+  height: .84em;
+  visibility: hidden;
+}
+
+.goat-stage .year-goat {
+  display: block;
+  width: 100%;
+  transform-origin: 50% 88%;
+}
+
+.year-horse svg,
+.year-goat svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 .03em .06em #0b072066);
+}
+
+.horse-shadow,
+.goat-shadow {
+  pointer-events: none;
+  position: absolute;
+  height: .09em;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #09061b94 10%, transparent 72%);
+}
+
+.horse-shadow {
+  width: .64em;
+  left: .80em;
+  bottom: -.06em;
+}
+
+.goat-shadow {
+  width: .64em;
+  left: .12em;
+  bottom: 0;
+}
+
+/* SVG articulated joints */
+.year-act :is([data-leg], .horse-tail, .horse-ear, .horse-eyes, .goat-tail, .goat-ears) {
+  transform-box: view-box;
+  transform-origin: var(--joint);
+}
+
+.year-act .sprite-head {
+  transform-box: fill-box;
+  transform-origin: 28% 84%;
+}
+
+/* Cartoon sticker speech bubbles */
+.year-bubble,
+.tiny-quip {
+  pointer-events: none;
+  position: absolute;
+  z-index: 6;
+  padding: .36rem .72rem;
+  border-radius: 999px;
+  border: 2px solid #f4c474;
+  background: #fff9ec;
+  color: #2c193c;
+  font: 600 clamp(.68rem, 1.9vw, .88rem)/1.25 var(--body, sans-serif);
+  letter-spacing: 0;
+  text-shadow: none;
+  white-space: nowrap;
+  box-shadow: 0 7px 20px #09051a78, 0 2px 0 #d79c4c;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.year-bubble::after,
+.tiny-quip::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  bottom: -6px;
+  background: #fff9ec;
+  border-right: 2px solid #f4c474;
+  border-bottom: 2px solid #f4c474;
+  transform: rotate(45deg);
+}
+
+.horse-bubble {
+  bottom: calc(100% + 8px);
+  right: -1.18em;
+  transform-origin: 68% 100%;
+}
+.horse-bubble::after { right: 28%; }
+
+.goat-bubble {
+  bottom: calc(100% + 10px);
+  right: -.08em;
+  border-color: #f5a9c8;
+  box-shadow: 0 7px 20px #09051a78, 0 2px 0 #cf7ca1;
+  transform-origin: 78% 100%;
+}
+.goat-bubble::after {
+  right: 20%;
+  border-color: #f5a9c8;
+}
+
+.tiny-quip {
+  bottom: calc(96% + 4px);
+  right: 4%;
+  padding: .28rem .6rem;
+  font-size: clamp(.64rem, 1.7vw, .8rem);
+  border-color: #a8f3f2;
+  box-shadow: 0 6px 16px #07051880, 0 2px 0 #66c2c6;
+  transform-origin: 75% 100%;
+}
+.tiny-quip::after {
+  right: 24%;
+  border-color: #a8f3f2;
+}
+
+/* Comedic surprise marks, motion lines, dust puffs, and dance notes */
+.horse-shock {
+  pointer-events: none;
+  position: absolute;
+  left: 176%;
+  bottom: 84%;
+  font: 800 .25em/1 var(--body, sans-serif);
+  letter-spacing: .03em;
+  color: #ffd86b;
+  text-shadow: 0 2px 0 #d94f70, 0 0 10px #ffd86b99;
+  opacity: 0;
+  visibility: hidden;
+  transform-origin: 50% 100%;
+}
+
+.year-fly-lines {
+  pointer-events: none;
+  position: absolute;
+  left: .35em;
+  bottom: .18em;
+  width: 1.15em;
+  height: .55em;
+  opacity: 0;
+  visibility: hidden;
+}
+.year-fly-lines i {
+  position: absolute;
+  display: block;
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #fff8e6, #ffd97d 55%, transparent);
+  transform: rotate(16deg);
+}
+.year-fly-lines i:nth-child(1) { top: 12%; left: 6%; width: 82%; }
+.year-fly-lines i:nth-child(2) { top: 48%; left: 22%; width: 76%; height: 2.5px; background: linear-gradient(90deg, #a8f3f2, transparent); }
+.year-fly-lines i:nth-child(3) { top: 80%; left: 0; width: 68%; }
+
+.goat-dust {
+  pointer-events: none;
+  position: absolute;
+  inset: auto -.06em -.01em -.06em;
+  height: .20em;
+}
+.goat-dust i {
+  position: absolute;
+  bottom: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #fff9eb 15%, #ead6be99 62%, transparent 76%);
+  opacity: 0;
+}
+.goat-dust i:nth-child(1) { left: 56%; width: .12em; height: .10em; }
+.goat-dust i:nth-child(2) { left: 70%; width: .15em; height: .12em; }
+.goat-dust i:nth-child(3) { left: 42%; width: .11em; height: .09em; }
+
+.goat-notes {
+  pointer-events: none;
+  position: absolute;
+  inset: -.24em 0 auto;
+  height: .35em;
+  font: 600 .22em/1 var(--body, sans-serif);
+  text-shadow: none;
+}
+.goat-notes i {
+  position: absolute;
+  font-style: normal;
+  opacity: 0;
+}
+.goat-notes i:nth-child(1) { left: 12%; top: 20%; color: #ffd97d; }
+.goat-notes i:nth-child(2) { right: 8%; top: 0; color: #f5a9c8; }
+
+/* Cartoon impact burst SVG */
+.year-impact {
+  pointer-events: none;
+  position: absolute;
+  visibility: hidden;
+  left: .84em;
+  bottom: .04em;
+  width: .76em;
+  height: .76em;
+  z-index: 4;
+  transform-origin: 50% 50%;
+}
+.year-impact svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.impact-ring {
+  fill: none;
+  stroke: #a4f7e0;
+  stroke-width: 5;
+  stroke-dasharray: 14 10;
+}
+.impact-burst {
+  fill: #ffd466;
+  stroke: #ff7aa8;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.impact-core {
+  fill: #fff9eb;
+}
+.impact-whoosh {
+  fill: none;
+  stroke: #fff3d1;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+
+/* ==========================================================================
+   PHASE 1: ENTRANCE (Horse chills -> Goat sneaks -> Turn & Pause -> Horse Gasps)
+   ========================================================================== */
+[data-phase="entrance"] {
+  --t: var(--year-approach, 2800ms);
+}
+
+[data-phase="entrance"] .year-horse {
+  animation: year-horse-entrance var(--t) ease-in-out both;
+}
+[data-phase="entrance"] .horse-shadow {
+  animation: year-horse-shadow var(--t) ease-in-out both;
+}
+[data-phase="entrance"] .year-horse .sprite-head {
+  animation: year-horse-head-entrance var(--t) ease-in-out both;
+}
+[data-phase="entrance"] .year-horse .horse-tail {
+  animation: year-horse-tail-entrance var(--t) ease-in-out both;
+}
+[data-phase="entrance"] .year-horse .horse-ear {
+  animation: year-horse-ear-entrance var(--t) ease-in-out both;
+}
+[data-phase="entrance"] .year-horse .horse-eyes {
+  animation: year-horse-blink var(--t) ease-in-out both;
+}
+[data-phase="entrance"] .year-horse :is(.horse-smile, .horse-brows-calm) {
+  animation: year-hide-at-73 var(--t) steps(1, end) both;
+}
+[data-phase="entrance"] .year-horse :is(.horse-gasp, .horse-eyes-shock) {
+  visibility: visible;
+  animation: year-show-at-73 var(--t) steps(1, end) both;
+}
+[data-phase="entrance"] .year-horse .horse-sweat {
+  visibility: visible;
+  animation: year-horse-sweat var(--t) ease-out both;
+}
+[data-phase="entrance"] .horse-shock {
+  visibility: visible;
+  animation: year-horse-shock-marks var(--t) ease-out both;
+}
+[data-phase="entrance"] .horse-bubble {
+  visibility: visible;
+  animation: year-horse-bubble var(--t) ease-out both;
+}
+
+/* Goat sneak, hop-turn, and coiled anticipation pause */
+[data-phase="entrance"] .goat-stage {
+  visibility: visible;
+  animation: year-goat-travel var(--t) cubic-bezier(.25, .8, .35, 1) both;
+}
+[data-phase="entrance"] .year-goat {
+  animation: year-goat-pose var(--t) ease-in-out both;
+}
+[data-phase="entrance"] .goat-shadow {
+  animation: year-goat-shadow-entrance var(--t) ease-in-out both;
+}
+[data-phase="entrance"] .year-goat :is([data-leg="back-far"], [data-leg="front-near"]) {
+  animation: year-goat-run-a var(--t) ease-in-out both;
+}
+[data-phase="entrance"] .year-goat :is([data-leg="back-near"], [data-leg="front-far"]) {
+  animation: year-goat-run-b var(--t) ease-in-out both;
+}
+[data-phase="entrance"] .year-goat .goat-tail {
+  animation: year-goat-tail-anticipation var(--t) ease-in-out both;
+}
+[data-phase="entrance"] .year-goat .goat-brows-calm {
+  visibility: hidden;
+}
+[data-phase="entrance"] .year-goat .goat-brows-sneak {
+  visibility: visible;
+}
+[data-phase="entrance"] .goat-dust i:nth-child(1) {
+  animation: year-dust-puff var(--t) ease-out both;
+}
+[data-phase="entrance"] .goat-dust i:nth-child(2) {
+  animation: year-dust-puff-2 var(--t) ease-out both;
+}
+[data-phase="entrance"] .goat-bubble {
+  visibility: visible;
+  animation: year-goat-bubble var(--t) ease-out both;
+}
+
+/* ==========================================================================
+   PHASE 2: IMPACT (Backward Double-Hoof Kick -> Burst & Shake -> Horse+6 Fly)
+   ========================================================================== */
+[data-phase="impact"] .horse-shadow,
+[data-phase="impact"] .horse-bubble,
+[data-phase="impact"] .goat-bubble {
+  visibility: hidden;
+}
+
+[data-phase="impact"] .year-horse :is(.horse-smile, .horse-eyes, .horse-brows-calm) {
+  visibility: hidden;
+}
+[data-phase="impact"] .year-horse :is(.horse-gasp, .horse-eyes-shock, .horse-sweat) {
+  visibility: visible;
+  opacity: 1;
+}
+[data-phase="impact"] .year-horse .sprite-head {
+  transform: rotate(-13deg) translateY(-3%);
+}
+[data-phase="impact"] .year-horse .horse-tail {
+  transform: rotate(28deg);
+}
+[data-phase="impact"] .year-horse :is([data-leg="back-near"], [data-leg="front-far"]) {
+  animation: year-horse-flail 150ms ease-in-out 4 alternate;
+}
+[data-phase="impact"] .year-horse :is([data-leg="back-far"], [data-leg="front-near"]) {
+  animation: year-horse-flail 150ms ease-in-out 4 alternate-reverse;
+}
+
+[data-phase="impact"] .year-exit {
+  animation: year-eject-arc 680ms cubic-bezier(.18, .78, .34, 1) both;
+}
+[data-phase="impact"] .year-six {
+  animation: year-six-spin 680ms cubic-bezier(.22, .68, .38, 1) both;
+}
+[data-phase="impact"] .year-horse {
+  animation: year-horse-tumble 680ms cubic-bezier(.22, .68, .38, 1) both;
+}
+[data-phase="impact"] .year-fly-lines {
+  visibility: visible;
+  animation: year-fly-streaks 560ms 45ms ease-out both;
+}
+[data-phase="impact"] .horse-shock {
+  visibility: visible;
+  animation: year-shock-pop-away 280ms ease-out both;
+}
+
+[data-phase="impact"] .goat-stage {
+  visibility: visible;
+  animation: year-goat-kick-stage 680ms cubic-bezier(.22, .8, .32, 1) both;
+}
+[data-phase="impact"] .year-goat {
+  animation: year-goat-kick-body 680ms cubic-bezier(.2, .82, .32, 1) both;
+}
+[data-phase="impact"] .year-goat [data-leg="back-near"] {
+  animation: year-kick-leg-near 520ms cubic-bezier(.16, .88, .3, 1) both;
+}
+[data-phase="impact"] .year-goat [data-leg="back-far"] {
+  animation: year-kick-leg-far 520ms cubic-bezier(.16, .88, .3, 1) both;
+}
+[data-phase="impact"] .year-goat [data-leg="front-near"] {
+  animation: year-brace-leg-near 520ms ease-out both;
+}
+[data-phase="impact"] .year-goat [data-leg="front-far"] {
+  animation: year-brace-leg-far 520ms ease-out both;
+}
+[data-phase="impact"] .year-goat .sprite-head {
+  animation: year-goat-kick-head 560ms ease-out both;
+}
+[data-phase="impact"] .year-goat .goat-brows-calm,
+[data-phase="impact"] .year-goat .goat-smile {
+  visibility: hidden;
+}
+[data-phase="impact"] .year-goat .goat-brows-sneak,
+[data-phase="impact"] .year-goat .goat-grin {
+  visibility: visible;
+}
+[data-phase="impact"] .goat-dust i {
+  animation: year-kick-dust 420ms ease-out both;
+}
+
+[data-phase="impact"] .year-impact {
+  visibility: visible;
+  animation: year-burst-pop 460ms cubic-bezier(.16, .88, .3, 1) both;
+}
+
+/* Subtle environment camera shake keeps "202" 100% stationary */
+.stage:has(.year-act[data-phase="impact"]) :is(#night, .sky, .frame) {
+  animation: year-camera-shake 230ms ease-out both;
+}
+
+/* Tiny startled reaction in bottom-right corner */
+.stage[data-scene="countdown"]:has(.year-act[data-phase="impact"]) .tiny-bob {
+  animation: tiny-startle-hop 480ms cubic-bezier(.24, 1.4, .42, 1) both;
+}
+.stage[data-scene="countdown"]:has(.year-act[data-phase="impact"]) .tiny-quip {
+  visibility: visible;
+  animation: tiny-quip-in 320ms 60ms cubic-bezier(.32, 1.5, .54, 1) both;
+}
+.stage[data-scene="countdown"]:has(.year-act[data-phase="drop"]) .tiny-quip {
+  visibility: visible;
+  animation: tiny-quip-hold-out 1150ms ease-in-out both;
+}
+
+/* ==========================================================================
+   PHASE 3 & 4: DROP ("7" Bounces In + Ridiculous Victory Dance) & COMPLETE
+   ========================================================================== */
+[data-phase="drop"] .year-exit,
+[data-phase="complete"] .year-exit {
+  visibility: hidden;
+}
+
+[data-phase="drop"] .year-seven {
+  visibility: visible;
+  animation: year-seven-bounce 740ms ease-out both;
+}
+[data-phase="complete"] .year-seven {
+  visibility: visible;
+}
+
+[data-phase="drop"] .goat-stage,
+[data-phase="complete"] .goat-stage {
+  visibility: visible;
+  transform: translateX(0);
+}
+
+[data-phase="drop"] .year-goat :is(.goat-smile, .goat-eyes-normal, .goat-brows-calm, .goat-brows-sneak),
+[data-phase="complete"] .year-goat :is(.goat-smile, .goat-eyes-normal, .goat-brows-calm, .goat-brows-sneak) {
+  visibility: hidden;
+}
+[data-phase="drop"] .year-goat :is(.goat-grin, .goat-eyes-happy),
+[data-phase="complete"] .year-goat :is(.goat-grin, .goat-eyes-happy) {
+  visibility: visible;
+}
+
+[data-phase="drop"] .year-goat {
+  animation: year-goat-victory-dance 1340ms 140ms ease-in-out both;
+}
+[data-phase="drop"] .goat-shadow {
+  animation: year-goat-dance-shadow 1340ms 140ms ease-in-out both;
+}
+[data-phase="drop"] .year-goat :is([data-leg="front-near"], [data-leg="back-far"]) {
+  animation: year-dance-leg-a 335ms 140ms ease-in-out 4;
+}
+[data-phase="drop"] .year-goat :is([data-leg="front-far"], [data-leg="back-near"]) {
+  animation: year-dance-leg-b 335ms 140ms ease-in-out 4;
+}
+[data-phase="drop"] .year-goat .sprite-head {
+  animation: year-dance-head 440ms 140ms ease-in-out 3;
+}
+[data-phase="drop"] .year-goat .goat-ears {
+  animation: year-dance-ears 335ms 140ms ease-in-out 4;
+}
+[data-phase="drop"] .year-goat .goat-tail {
+  animation: year-tail-wag-fast 190ms 140ms ease-in-out 7 alternate;
+}
+[data-phase="drop"] .goat-notes i:nth-child(1) {
+  animation: year-note-float 950ms 220ms ease-out both;
+}
+[data-phase="drop"] .goat-notes i:nth-child(2) {
+  animation: year-note-float 950ms 480ms ease-out both;
+}
+
+/* Alive celebratory idle beside 2027 */
+[data-phase="complete"] .year-goat {
+  animation: year-goat-celebrate-idle 1500ms ease-in-out infinite;
+}
+[data-phase="complete"] .year-goat .sprite-head {
+  animation: year-goat-idle-nod 1500ms ease-in-out infinite;
+}
+[data-phase="complete"] .year-goat .goat-tail {
+  animation: year-tail-wag-fast 360ms ease-in-out infinite alternate;
+}
+
+/* ==========================================================================
+   KEYFRAMES
+   ========================================================================== */
+@keyframes year-horse-entrance {
+  0% { transform: translateY(0) scale(1.02, .98) rotate(-1deg); }
+  14% { transform: translateY(-.045em) scale(.98, 1.03) rotate(2deg); }
+  28% { transform: translateY(.012em) scale(1.03, .97) rotate(-1.6deg); }
+  42% { transform: translateY(-.05em) scale(.98, 1.03) rotate(2.2deg); }
+  56% { transform: translateY(.01em) scale(1.03, .97) rotate(-1deg); }
+  68% { transform: translateY(-.02em) scale(.99, 1.01) rotate(1.5deg); }
+  73% { transform: translate(-.01em, .025em) scale(1.09, .90) rotate(3deg); }
+  79% { transform: translate(-.06em, -.19em) scale(.90, 1.14) rotate(-9deg); }
+  86% { transform: translate(-.08em, .02em) scale(1.09, .91) rotate(-11deg); }
+  93% { transform: translate(-.065em, -.01em) scale(1.04, .96) rotate(-9.5deg); }
+  100% { transform: translate(-.08em, .015em) scale(1.07, .93) rotate(-11deg); }
+}
+
+@keyframes year-horse-shadow {
+  0%, 28%, 56% { transform: scaleX(1.04); opacity: .9; }
+  14%, 42% { transform: scaleX(.88); opacity: .65; }
+  79% { transform: translateX(-.06em) scaleX(.68); opacity: .45; }
+  86%, 100% { transform: translateX(-.08em) scaleX(1.06); opacity: .9; }
+}
+
+@keyframes year-horse-head-entrance {
+  0%, 56% { transform: rotate(2deg); }
+  20%, 44% { transform: rotate(-3.5deg); }
+  68% { transform: rotate(3deg); }
+  76%, 100% { transform: rotate(-14deg) translateY(-3%); }
+}
+
+@keyframes year-horse-tail-entrance {
+  0%, 28%, 56% { transform: rotate(-5deg); }
+  14%, 42%, 68% { transform: rotate(9deg); }
+  76%, 90%, 100% { transform: rotate(28deg); }
+  83%, 95% { transform: rotate(20deg); }
+}
+
+@keyframes year-horse-ear-entrance {
+  0%, 30%, 42%, 70% { transform: rotate(0deg); }
+  36% { transform: rotate(-10deg); }
+  76%, 100% { transform: rotate(-15deg); }
+}
+
+@keyframes year-horse-blink {
+  0%, 32%, 38%, 72.9% { opacity: 1; transform: scaleY(1); }
+  35% { opacity: 1; transform: scaleY(.12); }
+  73%, 100% { opacity: 0; }
+}
+
+@keyframes year-hide-at-73 {
+  0% { opacity: 1; }
+  73%, 100% { opacity: 0; }
+}
+
+@keyframes year-show-at-73 {
+  0% { opacity: 0; }
+  73%, 100% { opacity: 1; }
+}
+
+@keyframes year-horse-sweat {
+  0%, 72.9% { opacity: 0; transform: translateY(-4px) scale(.4); }
+  77% { opacity: 1; transform: translateY(0) scale(1.12); }
+  100% { opacity: 1; transform: translateY(6px) scale(1); }
+}
+
+@keyframes year-horse-shock-marks {
+  0%, 72.5% { opacity: 0; transform: scale(.3) rotate(-12deg); }
+  77% { opacity: 1; transform: scale(1.28) rotate(8deg); }
+  83% { opacity: 1; transform: scale(.96) rotate(-5deg); }
+  91% { opacity: 1; transform: scale(1.12) rotate(5deg); }
+  100% { opacity: 1; transform: scale(1.04) rotate(-3deg); }
+}
+
+@keyframes year-horse-bubble {
+  0%, 4% { opacity: 0; transform: translateY(6px) scale(.5); }
+  10% { opacity: 1; transform: translateY(-2px) scale(1.06); }
+  15%, 43% { opacity: 1; transform: translateY(0) scale(1); }
+  49%, 100% { opacity: 0; transform: translateY(-4px) scale(.75); }
+}
+
+@keyframes year-goat-travel {
+  0%, 8% { transform: translateX(46vw); opacity: 0; }
+  13% { transform: translateX(40vw); opacity: 1; }
+  25% { transform: translateX(27vw); opacity: 1; }
+  37% { transform: translateX(15vw); opacity: 1; }
+  48% { transform: translateX(5.5vw); opacity: 1; }
+  58%, 78% { transform: translateX(var(--goat-standoff)); opacity: 1; }
+  88%, 100% { transform: translateX(calc(var(--goat-standoff) - .10em)); opacity: 1; }
+}
+
+@keyframes year-goat-pose {
+  0%, 10% { transform: translateY(0) scale(-1, 1); }
+  16% { transform: translateY(-.14em) scale(-.95, 1.07) rotate(-7deg); }
+  22% { transform: translateY(.02em) scale(-1.07, .92) rotate(4deg); }
+  29% { transform: translateY(-.15em) scale(-.95, 1.07) rotate(-8deg); }
+  35% { transform: translateY(.02em) scale(-1.07, .92) rotate(4deg); }
+  42% { transform: translateY(-.13em) scale(-.96, 1.06) rotate(-7deg); }
+  48% { transform: translateY(.02em) scale(-1.08, .91) rotate(5deg); }
+  53% { transform: translateY(-.08em) scale(-.97, 1.04) rotate(-4deg); }
+  58% { transform: translateY(0) scale(-1.05, .95) rotate(3deg); }
+  62%, 65% { transform: translateY(-.01em) scale(-1, 1) rotate(-3deg); }
+  67% { transform: translateY(.03em) scale(-1.10, .88) rotate(4deg); }
+  69.5% { transform: translateY(-.21em) scale(-.86, 1.08) rotate(-4deg); }
+  71.5% { transform: translateY(-.22em) scale(.86, 1.08) rotate(4deg); }
+  75% { transform: translateY(.025em) scale(1.10, .89) rotate(-5deg); }
+  82% { transform: translateY(.04em) scale(1.11, .88) rotate(-8deg); }
+  91% { transform: translateY(.045em) scale(1.13, .86) rotate(-10deg); }
+  100% { transform: translateY(.05em) scale(1.14, .85) rotate(-11deg); }
+}
+
+@keyframes year-goat-shadow-entrance {
+  0%, 10% { opacity: 0; }
+  16%, 29%, 42%, 73% { transform: scaleX(.72); opacity: .5; }
+  22%, 35%, 48%, 58%, 78% { transform: scaleX(1.04); opacity: .9; }
+  86%, 100% { transform: scaleX(1.14); opacity: .95; }
+}
+
+@keyframes year-goat-run-a {
+  0%, 10%, 58%, 78% { transform: rotate(0deg); }
+  16%, 29%, 42%, 53% { transform: rotate(25deg); }
+  22%, 35%, 48% { transform: rotate(-22deg); }
+  72% { transform: rotate(16deg); }
+  85%, 100% { transform: rotate(-18deg); }
+}
+
+@keyframes year-goat-run-b {
+  0%, 10%, 58%, 78% { transform: rotate(0deg); }
+  16%, 29%, 42%, 53% { transform: rotate(-24deg); }
+  22%, 35%, 48% { transform: rotate(23deg); }
+  72% { transform: rotate(-16deg); }
+  85%, 100% { transform: rotate(-14deg); }
+}
+
+@keyframes year-goat-tail-anticipation {
+  0%, 76% { transform: rotate(0deg); }
+  81%, 89%, 97% { transform: rotate(24deg); }
+  85%, 93%, 100% { transform: rotate(-16deg); }
+}
+
+@keyframes year-dust-puff {
+  0%, 20%, 62%, 100% { opacity: 0; transform: scale(.3); }
+  24% { opacity: .85; transform: translate(.06em, -.04em) scale(1); }
+  33% { opacity: 0; transform: translate(.18em, -.11em) scale(1.35); }
+  56% { opacity: .9; transform: translate(.04em, -.03em) scale(1.05); }
+  61% { opacity: 0; transform: translate(.16em, -.10em) scale(1.4); }
+}
+
+@keyframes year-dust-puff-2 {
+  0%, 33%, 100% { opacity: 0; transform: scale(.3); }
+  37% { opacity: .82; transform: translate(.08em, -.05em) scale(1); }
+  47% { opacity: 0; transform: translate(.22em, -.13em) scale(1.4); }
+}
+
+@keyframes year-goat-bubble {
+  0%, 52% { opacity: 0; transform: translateY(8px) scale(.5) rotate(-4deg); }
+  58% { opacity: 1; transform: translateY(-2px) scale(1.07) rotate(2deg); }
+  63%, 93% { opacity: 1; transform: translateY(0) scale(1) rotate(1.5deg); }
+  98%, 100% { opacity: 0; transform: translateY(-5px) scale(.75) rotate(0deg); }
+}
+
+/* Impact & comical fly-away keyframes */
+@keyframes year-eject-arc {
+  0% { transform: translate(0, 0) scale(1, 1); opacity: 1; }
+  9% { transform: translate(-.08em, .02em) scale(.78, 1.20); opacity: 1; }
+  24% { transform: translate(-1.05em, -.68em) scale(1.07, .94); opacity: 1; }
+  48% { transform: translate(-17vw, -1.10em) scale(.86); opacity: 1; }
+  74% { transform: translate(-37vw, -1.04em) scale(.64); opacity: 1; }
+  90% { transform: translate(-50vw, -.84em) scale(.46); opacity: .85; }
+  100% { transform: translate(-60vw, -.62em) scale(.32); opacity: 0; }
+}
+
+@keyframes year-six-spin {
+  0%, 9% { transform: rotate(7deg); }
+  100% { transform: rotate(-345deg); }
+}
+
+@keyframes year-horse-tumble {
+  0% { transform: translate(-.08em, .01em) rotate(-11deg); }
+  9% { transform: translate(-.16em, .02em) rotate(-18deg); }
+  100% { transform: translate(-.24em, -.12em) rotate(375deg); }
+}
+
+@keyframes year-horse-flail {
+  from { transform: rotate(-28deg); }
+  to { transform: rotate(28deg); }
+}
+
+@keyframes year-fly-streaks {
+  0% { opacity: 0; transform: translateX(-.1em) scaleX(.35); }
+  18%, 62% { opacity: .92; transform: translateX(.25em) scaleX(1.1); }
+  100% { opacity: 0; transform: translateX(.65em) scaleX(.5); }
+}
+
+@keyframes year-shock-pop-away {
+  0% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 0; transform: translateY(-.28em) scale(1.5); }
+}
+
+@keyframes year-goat-kick-stage {
+  0%, 28% { transform: translateX(calc(var(--goat-standoff) - .13em)); }
+  66% { transform: translateX(-.04em); }
+  85% { transform: translateX(.02em); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes year-goat-kick-body {
+  0% { transform: translateY(.04em) scale(1.12, .87) rotate(-9deg); }
+  11% { transform: translate(-.05em, -.06em) scale(1.06, .95) rotate(22deg); }
+  25% { transform: translate(-.03em, -.05em) scale(1.03, .98) rotate(18deg); }
+  50% { transform: translate(0, -.16em) scale(.94, 1.07) rotate(-6deg); }
+  76% { transform: translate(0, .02em) scale(1.07, .93) rotate(3deg); }
+  100% { transform: translate(0, 0) scale(1, 1) rotate(0deg); }
+}
+
+@keyframes year-kick-leg-near {
+  0% { transform: rotate(-18deg); }
+  12%, 26% { transform: rotate(88deg); }
+  56% { transform: rotate(-14deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes year-kick-leg-far {
+  0% { transform: rotate(-14deg); }
+  13%, 27% { transform: rotate(74deg); }
+  58% { transform: rotate(-10deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes year-brace-leg-near {
+  0% { transform: rotate(6deg); }
+  12%, 27% { transform: rotate(-25deg); }
+  56% { transform: rotate(14deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes year-brace-leg-far {
+  0% { transform: rotate(4deg); }
+  13%, 27% { transform: rotate(-19deg); }
+  58% { transform: rotate(10deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes year-goat-kick-head {
+  0% { transform: rotate(-4deg); }
+  14%, 30% { transform: rotate(-15deg); }
+  65% { transform: rotate(7deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes year-kick-dust {
+  0% { opacity: 0; transform: scale(.3); }
+  20% { opacity: .72; transform: translate(.05em, -.02em) scale(.95); }
+  100% { opacity: 0; transform: translate(.16em, -.08em) scale(1.25); }
+}
+
+@keyframes year-burst-pop {
+  0% { opacity: 0; transform: scale(.25) rotate(-22deg); }
+  16% { opacity: 1; transform: scale(1.24) rotate(8deg); }
+  36% { opacity: 1; transform: scale(.96) rotate(-5deg); }
+  100% { opacity: 0; transform: translate(-.12em, -.18em) scale(1.35) rotate(14deg); }
+}
+
+@keyframes year-camera-shake {
+  0%, 100% { transform: none; }
+  18% { transform: translate(-5px, 3px); }
+  38% { transform: translate(4px, -3px); }
+  58% { transform: translate(-3px, 2px); }
+  78% { transform: translate(2px, -1px); }
+}
+
+@keyframes tiny-startle-hop {
+  0%, 100% { transform: translateY(0); }
+  28% { transform: translateY(-14%) scale(.95, 1.07) rotate(-4deg); }
+  58% { transform: translateY(2%) scale(1.05, .95) rotate(3deg); }
+}
+
+@keyframes tiny-quip-in {
+  from { opacity: 0; transform: translateY(6px) scale(.45); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes tiny-quip-hold-out {
+  0%, 68% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-5px) scale(.75); }
+}
+
+/* Drop & ridiculous victory dance keyframes */
+@keyframes year-seven-bounce {
+  0% { transform: translateY(-1.42em) scale(.88, 1.15); opacity: 0; }
+  14% { opacity: 1; }
+  33% { transform: translateY(0) scale(1.24, .75); opacity: 1; }
+  53% { transform: translateY(-.26em) scale(.92, 1.09); }
+  71% { transform: translateY(0) scale(1.08, .93); }
+  85% { transform: translateY(-.055em) scale(.98, 1.03); }
+  100% { transform: none; }
+}
+
+@keyframes year-goat-victory-dance {
+  0%, 100% { transform: translate(0, 0) scale(1, 1) rotate(0deg); }
+  10% { transform: translate(-.03em, .035em) scale(1.12, .87) rotate(-5deg); }
+  24% { transform: translate(-.09em, -.24em) scale(.93, 1.09) rotate(-14deg); }
+  38% { transform: translate(0, .035em) scale(1.13, .86) rotate(4deg); }
+  52% { transform: translate(.08em, -.25em) scale(.93, 1.09) rotate(15deg); }
+  66% { transform: translate(-.02em, .03em) scale(1.11, .88) rotate(-6deg); }
+  78% { transform: translate(-.04em, -.19em) scale(.95, 1.06) rotate(-10deg); }
+  90% { transform: translate(.02em, .02em) scale(1.06, .94) rotate(5deg); }
+}
+
+@keyframes year-goat-dance-shadow {
+  0%, 10%, 38%, 66%, 90%, 100% { transform: scaleX(1.08); opacity: .9; }
+  24% { transform: translateX(-.08em) scaleX(.68); opacity: .48; }
+  52% { transform: translateX(.07em) scaleX(.68); opacity: .48; }
+  78% { transform: translateX(-.03em) scaleX(.74); opacity: .55; }
+}
+
+@keyframes year-dance-leg-a {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(-36deg); }
+  70% { transform: rotate(24deg); }
+}
+
+@keyframes year-dance-leg-b {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(26deg); }
+  70% { transform: rotate(-34deg); }
+}
+
+@keyframes year-dance-head {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-15deg) translateY(-2%); }
+  68% { transform: rotate(16deg) translateY(-2%); }
+}
+
+@keyframes year-dance-ears {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(8deg) translateY(-2px); }
+}
+
+@keyframes year-tail-wag-fast {
+  from { transform: rotate(-18deg); }
+  to { transform: rotate(24deg); }
+}
+
+@keyframes year-note-float {
+  0% { opacity: 0; transform: translateY(.08em) scale(.5); }
+  22%, 65% { opacity: 1; transform: translateY(-.10em) scale(1.08) rotate(-8deg); }
+  100% { opacity: 0; transform: translateY(-.24em) scale(.8) rotate(10deg); }
+}
+
+@keyframes year-goat-celebrate-idle {
+  0%, 100% { transform: translateY(0) scale(1.02, .98) rotate(-1.5deg); }
+  50% { transform: translateY(-.055em) scale(.98, 1.03) rotate(2.5deg); }
+}
+
+@keyframes year-goat-idle-nod {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(6deg); }
+}
+
+@media (max-width: 600px) {
+  .celebration:has(.year-act) {
+    grid-template-rows: 1.5rem auto minmax(5.8rem, auto);
+  }
+  .year-act {
+    --goat-standoff: .66em;
+  }
+  .year-act .year {
+    font-size: clamp(2.8rem, 12.4vw, 4.4rem);
+    transform: translateX(-.26em);
+  }
+  .year-horse,
+  .goat-stage {
+    width: .78em;
+  }
+  .year-horse {
+    left: .63em;
+    bottom: -.06em;
+  }
+  .horse-shadow {
+    left: .72em;
+    width: .56em;
+  }
+  .goat-stage {
+    left: .67em;
+    bottom: -.08em;
+  }
+  .horse-bubble {
+    right: -.88em;
+    bottom: calc(100% + 6px);
+  }
+  .horse-shock {
+    left: 166%;
+    bottom: 82%;
+  }
+  .goat-bubble {
+    right: -.05em;
+    bottom: calc(100% + 7px);
+  }
+  .year-bubble {
+    padding: .3rem .58rem;
+  }
+  .year-impact {
+    left: .76em;
+    bottom: .03em;
+    width: .70em;
+    height: .70em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .year-act *,
+  .stage:has(.year-act[data-phase="impact"]) :is(#night, .sky, .frame),
+  .stage[data-scene="countdown"] :is(.tiny-bob, .tiny-quip) {
+    animation: none !important;
+  }
+  .year-bubble,
+  .tiny-quip,
+  .horse-shock,
+  .year-fly-lines {
+    display: none !important;
+  }
+}

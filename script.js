@@ -1,21 +1,17 @@
-import config from './config.js';
+import config from './config.js?v=2027-audio-4';
 import { NightEffects } from './night.js';
-import { Soundtrack } from './audio.js';
+import { Soundtrack } from './audio.js?v=2027-year-1';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
+const film = $('.film');
+const themeColor = $('meta[name="theme-color"]');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const query = new URLSearchParams(location.search);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const duration = (ms, still = 0) => motion.matches ? still : ms;
 
-const chapters = {
-  intro: 'Lời chào từ Tiny', charge: 'Nạp năng lượng', memories: 'Tạm biệt năm cũ',
-  countdown: 'Khoảnh khắc giao thừa', flight: 'Chuyến bay mang lời chúc',
-  letter: 'Bức thư năm mới', wishes: 'Bầu trời điều ước', final: 'Hẹn gặp lại',
-};
-const sceneNames = Object.keys(chapters);
-const chapterLights = [...document.querySelectorAll('.chapter-track i')];
+const sceneNames = ['intro', 'charge', 'memories', 'countdown', 'flight', 'letter', 'wishes', 'final'];
 const soundLevels = { intro: .75, charge: .68, memories: .53, countdown: .79, flight: .68, letter: .49, wishes: .65, final: .82 };
 const storage = {
   read(key, fallback) {
@@ -60,11 +56,17 @@ for (const [role, color] of Object.entries(config.colors)) {
   document.documentElement.style.setProperty(`--${role}`, color);
 }
 const sky = new NightEffects($('#night'), motion, config.colors);
-const sound = new Soundtrack(config.music, storage.read(soundKey, false) === true);
+const enableSound = query.get('sound') === 'on';
+if (enableSound) {
+  storage.write(soundKey, false);
+  const address = new URL(location.href);
+  address.searchParams.delete('sound');
+  history.replaceState(history.state, '', address);
+}
+const sound = new Soundtrack(config.music, !enableSound && storage.read(soundKey, false) === true);
 const soundButton = $('.sound');
 const tiny = $('.tiny');
 const greet = $('#greeting');
-const chapterNumber = $('#chapter span');
 const transitions = new AbortController();
 
 let activeName = 'intro';
@@ -99,12 +101,20 @@ class SceneScope {
   stop() { this.controller.abort(); }
 }
 
+function tryAudio(action) {
+  try {
+    action();
+  } catch (error) {
+    console.warn('Tiny audio is unavailable.', error);
+  }
+}
+
 function syncAudioButton() {
   soundButton.setAttribute('aria-pressed', String(!sound.muted));
   $('#sound-label').textContent = sound.muted ? 'Âm thanh tắt' : 'Âm thanh bật';
 }
 
-function typeText(elements, lines, localScope, delay, complete, start = 0) {
+function typeText(elements, lines, localScope, delay, complete, start = 0, stepSize = 2, linePause = delay * 4) {
   const characters = lines.map(line => Array.from(line));
   let line = 0, length = 0, done = false;
 
@@ -126,14 +136,14 @@ function typeText(elements, lines, localScope, delay, complete, start = 0) {
     }
     const element = elements[line];
     element.classList.add('running');
-    length += 2;
+    length += stepSize;
     element.textContent = characters[line].slice(0, length).join('');
     if (length >= characters[line].length) {
       element.classList.remove('running');
       line++;
       length = 0;
       if (line >= lines.length) finish();
-      else localScope.after(delay * 4, step);
+      else localScope.after(linePause, step);
     } else {
       localScope.after(delay, step);
     }
@@ -162,26 +172,21 @@ function go(name, immediate = false) {
     sky.clearScene(name === 'countdown' && activeName === 'memories');
     activeName = name;
     stage.dataset.scene = name;
+    if (name !== 'intro') setOpeningPhase();
     scope = new SceneScope();
     const incoming = document.getElementById(name);
     incoming.hidden = false;
     incoming.classList.add('current');
 
-    const index = sceneNames.indexOf(name);
-    chapterNumber.textContent = String(index + 1).padStart(2, '0');
-    $('#chapter-name').textContent = chapters[name].toLocaleUpperCase('vi');
-    chapterLights.forEach((light, order) => {
-      light.classList.toggle('done', order < index);
-      light.classList.toggle('active', order === index);
-    });
-    sound.setLevel(soundLevels[name]);
+    tryAudio(() => sound.setLevel(soundLevels[name]));
     const desktopFocus = incoming.querySelector('h1, h2');
     if (!immediate) {
       window.scrollTo(0, 0);
-      desktopFocus.focus({ preventScroll: true });
+      if (name !== 'intro') desktopFocus.focus({ preventScroll: true });
     }
     transitioning = false;
     starters[name](scope);
+    if (name === 'intro' && !immediate) $('#wake-tiny').focus({ preventScroll: true });
   }
 
   if (immediate || motion.matches) {
@@ -192,17 +197,110 @@ function go(name, immediate = false) {
   }
 }
 
+function setOpeningPhase(phase) {
+  if (phase) film.dataset.opening = phase;
+  else delete film.dataset.opening;
+  const showCity = !phase || phase === 'reveal';
+  themeColor.content = showCity ? themeColor.dataset.cityColor : '#000000';
+}
+
 function intro(local) {
-  const [hook = '', ...lines] = config.dialogue;
-  $('#greeting-hook').textContent = hook;
-  $('#greeting-accessible').textContent = lines.join(' ');
+  const face = $('#opening-face');
+  const wake = $('#wake-tiny');
+  const title = $('#intro-title');
+  const spoken = $('#greeting-accessible');
+  const lines = config.dialogue;
+  const pendingWake = Boolean(wake.dataset.pending);
+  delete wake.dataset.pending;
+  let lastInput = -Infinity;
+  let side = Math.random() < .5 ? -1 : 1;
+
+  setOpeningPhase('sleep');
+  wake.hidden = false;
+  title.hidden = true;
+  face.dataset.expression = 'curious';
+  face.classList.remove('blinking');
+  face.removeAttribute('style');
   greet.replaceChildren();
-  const displays = lines.map(() => {
-    const line = document.createElement('div');
-    greet.append(line);
-    return line;
-  });
-  typeText(displays, lines, local, 39, null, 220);
+  spoken.textContent = '';
+
+  function gaze(x, y) {
+    face.style.setProperty('--look-x', `${x}px`);
+    face.style.setProperty('--look-y', `${y}px`);
+    face.dataset.look = x < -10 ? 'left' : x > 10 ? 'right' : 'center';
+  }
+  gaze(0, 0);
+
+  // The October 20 opening separates horizontal glances from the vertical blink.
+  function glance() {
+    if (film.dataset.opening !== 'sleep') return;
+    if (!motion.matches && !document.hidden && performance.now() - lastInput > 1700) {
+      const distance = innerWidth < 600 ? 24 : 38;
+      const x = Math.random() < .15 ? 0 : side * distance * (.75 + Math.random() * .25);
+      if (x) side *= -1;
+      gaze(x, 0);
+    }
+    local.after(1100 + Math.random() * 1300, glance);
+  }
+
+  function blink() {
+    if (film.dataset.opening === 'embers' || film.dataset.opening === 'reveal') return;
+    if (!motion.matches && !document.hidden && face.dataset.expression !== 'surprised') {
+      face.classList.add('blinking');
+      local.after(150, () => face.classList.remove('blinking'));
+    }
+    local.after(2000 + Math.random() * 2000, blink);
+  }
+
+  function follow(event) {
+    if (motion.matches || document.hidden || !['sleep', 'dialogue'].includes(film.dataset.opening)) return;
+    lastInput = performance.now();
+    gaze(clamp((event.clientX - innerWidth / 2) * .12, -40, 40),
+      clamp((event.clientY - innerHeight / 2) * .083, -20, 20));
+  }
+  local.on(stage, 'pointermove', follow, { passive: true });
+  local.on(stage, 'pointerdown', follow, { passive: true });
+  if (!motion.matches) {
+    local.after(1250, glance);
+    local.after(1550, blink);
+  }
+
+  function beginWake(event) {
+    if (film.dataset.opening !== 'sleep' || (event && !event.isTrusted)) return;
+    setOpeningPhase('dialogue');
+    wake.hidden = true;
+    face.classList.remove('blinking');
+    face.dataset.expression = 'surprised';
+    spoken.textContent = lines.join(' ');
+
+    const displays = lines.map(() => {
+      const line = document.createElement('div');
+      line.className = 'typing';
+      greet.append(line);
+      return line;
+    });
+    local.after(duration(440), () => { face.dataset.expression = 'happy'; });
+    typeText(displays, lines, local, 29, () => {
+      local.after(duration(760, 3200), () => {
+        if (!motion.matches) setOpeningPhase('embers');
+        local.after(duration(780), () => {
+          setOpeningPhase('reveal');
+          title.hidden = false;
+          local.after(duration(3500, 1550), () => go('charge'));
+          local.after(duration(900), () => {
+            if (!document.hidden && !motion.matches) sky.fireworks();
+          });
+        });
+      });
+    }, 330, 1, 230);
+
+    tryAudio(() => sound.unlock());
+  }
+
+  local.on(wake, 'click', beginWake);
+  wake.dataset.ready = 'true';
+  tryAudio(() => sound.resetForGesture?.());
+  if (pendingWake) beginWake();
 }
 
 function charge(local) {
@@ -311,28 +409,6 @@ function charge(local) {
 }
 
 function memories(local) {
-  const photos = $('#memory-photos');
-  if (!photos.childElementCount) {
-    config.memories.slice(0, 3).forEach(memory => {
-      const figure = document.createElement('figure');
-      figure.className = 'polaroid';
-      const picture = document.createElement('picture');
-      const img = document.createElement('img');
-      img.src = memory.src;
-      img.alt = memory.alt || memory.caption || '';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      if (Number.isInteger(memory.position) && memory.position >= 0 && memory.position <= 2) {
-        img.className = 'triptych';
-        img.style.setProperty('--tile', `${memory.position * -100}%`);
-      }
-      picture.append(img);
-      const caption = document.createElement('figcaption');
-      caption.textContent = memory.caption || '';
-      figure.append(picture, caption);
-      photos.append(figure);
-    });
-  }
   const reflections = $('#reflections');
   reflections.replaceChildren();
   config.reflections.forEach((line, index) => {
@@ -353,25 +429,6 @@ function memories(local) {
     stage.classList.add('dissolving');
     local.after(duration(980), () => go('countdown'));
   });
-
-  if (motion.matches) return;
-  let frame = 0;
-  let offsetX = 0, offsetY = 0;
-  function update() {
-    frame = 0;
-    [...photos.children].forEach((photo, i) => {
-      const depth = (i + 1) * 5;
-      photo.style.setProperty('--px', `${offsetX * depth}px`);
-      photo.style.setProperty('--py', `${offsetY * depth}px`);
-    });
-  }
-  local.on(stage, 'pointermove', event => {
-    const bounds = stage.getBoundingClientRect();
-    offsetX = (event.clientX - bounds.left) / bounds.width - .5;
-    offsetY = (event.clientY - bounds.top) / bounds.height - .5;
-    if (!frame) frame = requestAnimationFrame(update);
-  }, { passive: true });
-  local.signal.addEventListener('abort', () => cancelAnimationFrame(frame), { once: true });
 }
 
 function countdown(local) {
@@ -385,11 +442,32 @@ function countdown(local) {
   const expNumber = expClock.querySelector('b');
   const note = $('#clock-note');
   const celebration = $('#celebration');
+  const act = $('#year-act');
+  const yearCount = $('#new-year-count');
   const year = $('#new-year');
   const flight = $('#flight-next');
   const canExperience = countdownConfig.allowExperience !== false;
-  let mode, deadline, previous, timer = 0, celebrated = false, zeroPending = false;
+  const approach = 2800;
+  let mode, deadline, previous, timer = 0, entering = false, celebrated = false, postMidnight = false;
   let cycle = new SceneScope();
+
+  async function mountSprite(actor, file) {
+    if (actor.firstElementChild) return;
+    try {
+      const response = await fetch(file, { signal: local.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const source = await response.text();
+      if (local.signal.aborted) return;
+      const sprite = new DOMParser().parseFromString(source, 'image/svg+xml').documentElement;
+      if (sprite.localName !== 'svg') throw new Error('SVG không hợp lệ');
+      actor.replaceChildren(sprite);
+    } catch (error) {
+      if (!local.signal.aborted) console.warn('Không tải được nhân vật giao thừa.', error);
+    }
+  }
+
+  mountSprite(act.querySelector('.year-horse'), './assets/images/new-year-horse.svg');
+  mountSprite(act.querySelector('.year-goat'), './assets/images/new-year-goat.svg');
 
   function pulse(clock) {
     clock.classList.remove('pulse');
@@ -401,35 +479,73 @@ function countdown(local) {
     }
   }
 
+  function preview(ms) {
+    entering = true;
+    clockView.hidden = true;
+    celebration.hidden = false;
+    yearCount.textContent = postMidnight ? '' : String(Math.ceil(ms / 1000));
+    act.style.setProperty('--year-approach', `${ms}ms`);
+    act.dataset.phase = 'entrance';
+    if (!motion.matches && !document.hidden) {
+      [0.18, 0.31, 0.44].forEach((step, idx) => {
+        cycle.after(ms * step, () => tryAudio(() => sound.cue('year-sneak', idx)));
+      });
+      cycle.after(ms * 0.73, () => tryAudio(() => sound.cue('year-gasp')));
+    }
+  }
+
+  function finishYear() {
+    stage.classList.add('celebrating');
+    act.dataset.phase = 'complete';
+    year.setAttribute('aria-label', 'Chúc mừng năm mới 2027');
+    yearCount.textContent = '✦ Chúc mừng năm mới ✦';
+    tryAudio(() => {
+      sound.setLevel(1.4);
+      sound.cue('fireworks');
+    });
+    if (!document.hidden) {
+      sky.fireworks(true);
+      year.focus({ preventScroll: true });
+    }
+    flight.hidden = false;
+    again.hidden = !canExperience;
+  }
+
   function celebrate() {
     clearTimeout(timer);
     celebrated = true;
     clockView.hidden = true;
     celebration.hidden = false;
-    flight.hidden = true;
-    again.hidden = true;
-    stage.classList.add('celebrating');
-    sound.setLevel(1.4);
-    sound.cue('fireworks');
-    year.classList.toggle('forming', !motion.matches);
-    sky.form(year);
-    sky.fireworks(true);
-    cycle.after(duration(620), () => year.classList.remove('forming'));
-    cycle.after(duration(1340), () => {
-      flight.hidden = false;
-      again.hidden = !canExperience || mode === 'experience';
+    yearCount.textContent = '';
+    if (motion.matches || document.hidden) {
+      finishYear();
+      return;
+    }
+
+    act.dataset.phase = 'impact';
+    tryAudio(() => sound.cue('year-kick'));
+    const slot = act.querySelector('.year-slot');
+    if (slot) {
+      const hit = sky.pointFor(slot);
+      sky.sparks(hit.x + 28, hit.y + 8, 18, 1.35);
+      sky.confettiBurst?.(hit.x + 18, hit.y - 6, 30);
+    }
+    cycle.after(680, () => {
+      act.dataset.phase = 'drop';
+      cycle.after(240, () => {
+        tryAudio(() => sound.cue('year-land'));
+        if (slot && !document.hidden) {
+          const landed = sky.pointFor(slot);
+          sky.confettiBurst?.(landed.x, landed.y - 14, 52);
+        }
+      });
+      cycle.after(420, () => tryAudio(() => sound.cue('year-dance')));
+      cycle.after(1520, finishYear);
     });
-    cycle.after(duration(3200, 0), () => {
-      if (!motion.matches && !document.hidden) {
-        sky.fireworks();
-        sound.cue('fireworks');
-      }
-    });
-    year.focus({ preventScroll: true });
   }
 
   function tick() {
-    if (celebrated || zeroPending || local.signal.aborted) return;
+    if (celebrated || (postMidnight && entering) || local.signal.aborted) return;
     clearTimeout(timer);
     const remaining = deadline - Date.now();
     const seconds = Math.max(0, Math.ceil(remaining / 1000));
@@ -446,20 +562,25 @@ function countdown(local) {
         const intensity = Math.max(0, 1 - ratio);
         sound.setLevel(.78 + intensity * .65);
         sound.cue('count', intensity);
-        if (!motion.matches) pulse(mode === 'experience' ? expClock : realClock);
+        if (!motion.matches && !entering) pulse(mode === 'experience' ? expClock : realClock);
       }
     }
-    if (seconds === 0) {
-      if (mode === 'experience' && !motion.matches && !document.hidden) {
-        zeroPending = true;
-        pulse(expClock);
-        cycle.after(240, celebrate);
+    if (remaining <= 0) {
+      if (postMidnight && !motion.matches && !document.hidden) {
+        preview(approach);
+        cycle.after(approach, celebrate);
       } else {
         celebrate();
       }
       return;
     }
-    timer = setTimeout(tick, Math.max(16, remaining % 1000 + 8));
+    if (!motion.matches && !document.hidden && remaining <= approach) {
+      if (!entering) preview(remaining);
+      else yearCount.textContent = String(seconds);
+    }
+    const nextSecond = remaining % 1000 || 1000;
+    const nextPreview = remaining > approach ? remaining - approach : Infinity;
+    timer = setTimeout(tick, Math.max(8, Math.min(nextSecond, nextPreview)));
   }
 
   function start(nextMode) {
@@ -470,11 +591,17 @@ function countdown(local) {
     cycle.stop();
     cycle = new SceneScope();
     celebrated = false;
-    zeroPending = false;
+    entering = false;
+    act.dataset.phase = 'ready';
+    year.setAttribute('aria-label', '2026');
+    yearCount.textContent = '';
+    flight.hidden = true;
+    again.hidden = true;
     mode = nextMode;
     previous = undefined;
     const isExperience = mode === 'experience';
     deadline = isExperience ? Date.now() + experienceSeconds * 1000 : targetMs;
+    postMidnight = !isExperience && deadline <= Date.now();
     clockView.hidden = false;
     celebration.hidden = true;
     realClock.hidden = isExperience;
@@ -648,7 +775,6 @@ function final(local) {
     if (!document.hidden && !motion.matches) sky.fireworks();
   });
   local.on($('#replay'), 'click', () => {
-    if (sound.music?.readyState) sound.music.currentTime = 0;
     go('intro');
   });
   local.on($('#share'), 'click', async () => {
@@ -679,6 +805,7 @@ const starters = { intro, charge, memories, countdown, flight, letter, wishes, f
 
 function trackGaze(event) {
   if (document.hidden || motion.matches || event.target.closest('.tiny-set')) return;
+  if (activeName === 'intro' && film.dataset.opening !== 'reveal') return;
   pointer = { x: event.clientX, y: event.clientY };
   if (gazeFrame) return;
   gazeFrame = requestAnimationFrame(() => {
@@ -692,10 +819,11 @@ function trackGaze(event) {
 
 function firstGesture(event) {
   if (!event.isTrusted || sound.muted || event.target.closest?.('.sound')) return;
+  if (film.dataset.opening === 'sleep') return;
   if (sound.unlocked && (!sound.context || sound.context.state === 'running') && (!sound.music || !sound.music.paused)) {
     return;
   }
-  sound.unlock();
+  tryAudio(() => sound.unlock());
 }
 
 for (const action of ['pointerup', 'click', 'keydown']) {
@@ -714,7 +842,7 @@ stage.addEventListener('pointermove', trackGaze, { passive: true });
 stage.addEventListener('pointerdown', trackGaze, { passive: true });
 stage.addEventListener('click', event => {
   const button = event.target.closest('button');
-  if (!button || button.disabled || transitioning) return;
+  if (!button || button.id === 'wake-tiny' || button.disabled || transitioning) return;
   if (button.id !== 'charge-button') sound.cue('tap');
   if (button.dataset.go) go(button.dataset.go);
 });

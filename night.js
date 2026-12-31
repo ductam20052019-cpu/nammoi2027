@@ -340,9 +340,9 @@ export class NightEffects {
       return {
         x: p.x,
         y: p.y,
-        tx: clamp(p.x + Math.cos(angle) * radius + (normX - 0.5) * this.w * 0.36, this.w * 0.05, this.w * 0.95),
-        ty: clamp(p.y + Math.sin(angle) * radius - random(24, this.h * 0.24), this.h * 0.07, this.h * 0.76),
-        delay: normX * 0.26 + random(0, 0.14),
+        tx: p.x + Math.cos(angle) * radius + (normX - 0.5) * this.w * 0.36,
+        ty: p.y + Math.sin(angle) * radius - random(28, this.h * 0.28),
+        delay: normX * 0.24 + random(0, 0.14),
         swirl: random(-1.15, 1.15),
         phase: random(0, TAU),
         edge: p.edge,
@@ -387,6 +387,31 @@ export class NightEffects {
     if (document.fonts && document.fonts.status !== 'loaded') {
       document.fonts.ready.then(() => {
         if (this.morph?.forming && this.morph.element === element) this.retargetMorph(1, 1);
+      });
+    }
+  }
+
+  confettiBurst(x, y, amount = 42) {
+    if (this.reduced.matches || !this.context) return;
+    const colors = ['#ffd97d', '#ff94c2', '#8ef7d4', '#9ad8ff', '#cbb2ff', '#fff7e8'];
+    const total = this.lite ? Math.round(amount * 0.65) : amount;
+    for (let i = 0; i < total; i++) {
+      const spread = random(-Math.PI * 0.88, -Math.PI * 0.12);
+      const speed = random(115, 340);
+      this.bits.push({
+        x: x + random(-18, 18),
+        y: y + random(-14, 10),
+        vx: Math.cos(spread) * speed + random(-36, 36),
+        vy: Math.sin(spread) * speed - random(20, 75),
+        drag: 1.15,
+        gravity: 135,
+        life: random(1.45, 2.75),
+        age: random(-0.06, 0),
+        color: colors[i % colors.length],
+        size: random(2.4, 4.6),
+        spin: random(-9.5, 9.5),
+        wobble: random(0, TAU),
+        kind: 'confetti',
       });
     }
   }

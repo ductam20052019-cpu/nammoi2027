@@ -3,17 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#080b1e">
+  <meta name="theme-color" content="#000000" data-city-color="#080b1e">
   <meta name="description" content="Cùng Tiny tạm biệt 2026, đón giao thừa và gửi một điều ước lên bầu trời 2027.">
   <meta property="og:title" content="Tiny — Goodbye 2026, Hello 2027">
   <meta property="og:description" content="Một chuyến đi nhỏ qua đêm giao thừa, cùng Tiny.">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./intro.css">
+  <link rel="stylesheet" href="./year-transition.css?v=5">
   <title>Tiny — Goodbye 2026, Hello 2027</title>
-  <script type="module" src="./script.js"></script>
+  <script type="module" src="./script.js?v=2027-year-4"></script>
 </head>
 <body>
-  <div class="film">
+  <div class="film" data-opening="sleep">
     <header class="top">
       <div class="wordmark"><span class="brand-star" aria-hidden="true">✦</span><span>Tiny<span class="brand-divider"></span><small>CHUYỆN GIAO THỪA</small></span></div>
       <button class="sound pill" type="button" aria-pressed="true" aria-label="Bật hoặc tắt âm thanh">
@@ -37,18 +39,34 @@
             <img class="robot-shell" src="./assets/images/tiny.webp" width="700" height="766" alt="" fetchpriority="high">
             <div class="tiny-face"><div class="tiny-eyes"><i></i><i></i></div><i class="cheek"></i><i class="cheek right"></i><svg class="tiny-mouth" viewBox="0 0 52 27"><path d="M5 12Q16 22 26 12Q36 22 47 12"/><path class="happy-mouth" d="M5 8Q26 33 47 8"/></svg></div>
           </div>
+          <div class="tiny-quip" aria-hidden="true">Ủa alo???</div>
         </div>
       </div>
 
-      <section class="scene intro current" id="intro" aria-labelledby="intro-title">
-        <div class="intro-content">
-          <p class="kicker"><span></span> ĐÊM CUỐI CÙNG CỦA NĂM <span></span></p>
-          <h1 id="intro-title" tabindex="-1">Goodbye <span>2026</span><br><em>Hello <span>2027</span></em></h1>
-          <div class="intro-dialogue"><div class="dialogue-star" aria-hidden="true">✧</div><div><p id="greeting-hook"></p><div id="greeting" class="typing" aria-hidden="true"></div><p id="greeting-accessible" class="sr-only"></p></div></div>
-          <button class="gold-button" type="button" data-go="charge">Đi thôi! <span aria-hidden="true">⟶</span></button>
+      <section class="scene intro current" id="intro" aria-label="Lời chào từ Tiny">
+        <div class="opening-embers" aria-hidden="true"></div>
+        <div class="opening-face" id="opening-face" data-expression="curious" aria-hidden="true">
+          <div class="opening-eye"><i></i><svg viewBox="0 0 160 70"><path d="M18 39Q80 59 142 39"/></svg></div>
+          <div class="opening-eye"><i></i><svg viewBox="0 0 160 70"><path d="M18 39Q80 59 142 39"/></svg></div>
         </div>
-        <p class="mascot-name">✧ <span>Tiny</span></p>
+        <button class="opening-wake" id="wake-tiny" type="button"><span>Chạm nhẹ để đánh thức Tiny...</span></button>
+        <div id="greeting" aria-hidden="true"></div>
+        <p id="greeting-accessible" class="sr-only" role="status"></p>
+        <h1 id="intro-title" hidden><span>Goodbye 2026</span><span class="opening-divider">—</span><em>Hello 2027</em></h1>
       </section>
+
+      <script>
+        (() => {
+          const wake = document.getElementById('wake-tiny');
+          wake.addEventListener('click', event => {
+            if (!event.isTrusted || wake.dataset.ready) return;
+            wake.dataset.pending = 'true';
+            wake.hidden = true;
+            wake.closest('.film').dataset.opening = 'dialogue';
+            document.getElementById('opening-face').dataset.expression = 'surprised';
+          });
+        })();
+      </script>
 
       <section class="scene charge" id="charge" aria-labelledby="charge-title" hidden>
         <div class="side-content">
@@ -65,8 +83,7 @@
       </section>
 
       <section class="scene memories centered" id="memories" aria-labelledby="memories-title" hidden>
-        <div id="memory-photos" class="memory-photos"></div>
-        <div class="memory-copy">
+        <div class="farewell-copy">
           <p class="kicker">✦ &nbsp; TẠM BIỆT NĂM CŨ &nbsp; ✦</p>
           <h2 class="year" id="memories-title" tabindex="-1">2026</h2>
           <div id="reflections" class="reflections"></div>
@@ -89,11 +106,40 @@
           </div>
         </div>
         <div class="celebration" id="celebration" hidden>
-          <p class="kicker" aria-hidden="true">✦ &nbsp; HAPPY NEW YEAR &nbsp; ✦</p>
-          <h2 class="year" tabindex="-1" id="new-year" aria-label="HAPPY NEW YEAR 2027">2027</h2>
+          <p class="kicker" id="new-year-count" aria-hidden="true"></p>
+          <div class="year-act" id="year-act" data-phase="ready">
+            <h2 class="year" tabindex="-1" id="new-year" aria-label="2026">
+              <span class="year-prefix" aria-hidden="true">202</span><span class="year-slot" aria-hidden="true">
+                <span class="year-exit">
+                  <span class="year-fly-lines"><i></i><i></i><i></i></span>
+                  <span class="year-six">6</span>
+                  <span class="horse-shadow"></span>
+                  <span class="year-horse"></span>
+                  <span class="horse-shock">!?!</span>
+                  <span class="year-bubble horse-bubble">Ủa, hết ca rồi hả?</span>
+                </span>
+                <span class="year-seven">7</span>
+                <span class="goat-stage">
+                  <span class="goat-shadow"></span>
+                  <span class="goat-dust"><i></i><i></i><i></i></span>
+                  <span class="year-goat"></span>
+                  <span class="goat-notes"><i>♪</i><i>✦</i></span>
+                  <span class="year-bubble goat-bubble">2027 tới rồi, né ra coi!</span>
+                </span>
+                <span class="year-impact">
+                  <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="impact-ring" cx="60" cy="60" r="36"/>
+                    <path class="impact-burst" d="M60 8 71 37 101 21 84 49 114 60 84 71 101 99 71 83 60 112 49 83 19 99 36 71 6 60 36 49 19 21 49 37Z"/>
+                    <path class="impact-core" d="M60 28 67 47 87 40 75 58 93 66 73 72 80 91 62 78 52 95 50 75 30 79 44 63 28 51 48 48Z"/>
+                    <path class="impact-whoosh" d="M98 28Q74 14 48 31M104 86Q78 103 49 88"/>
+                  </svg>
+                </span>
+              </span>
+            </h2>
+          </div>
           <div class="actions">
             <button class="gold-button" type="button" data-go="flight" id="flight-next">Nhận lời chúc <span aria-hidden="true">⟶</span></button>
-            <button class="pill" type="button" id="celebration-experience" hidden>Thử màn đếm ngược</button>
+            <button class="pill" type="button" id="celebration-experience" hidden>Xem lại màn giao thừa</button>
           </div>
         </div>
       </section>
@@ -150,12 +196,6 @@
         <input class="share-link" id="share-link" type="url" aria-label="Liên kết chia sẻ" readonly hidden>
       </section>
     </main>
-
-    <footer class="foot" aria-label="Tiến độ hành trình">
-      <p id="chapter"><span>01</span><b>/</b> 08</p>
-      <div class="chapter-track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <p id="chapter-name">LỜI CHÀO TỪ TINY</p>
-    </footer>
   </div>
   <template id="envelope-template"><span class="envelope-art" aria-hidden="true"><span class="envelope-back"></span><span class="envelope-insert"></span><span class="envelope-front"></span><span class="envelope-flap"></span><span class="envelope-seal">✦</span></span></template>
   <noscript>Hãy bật JavaScript để cùng Tiny bước sang năm 2027.</noscript>
