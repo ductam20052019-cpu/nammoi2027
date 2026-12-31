@@ -62,7 +62,7 @@ for (const [layout, options] of [
 
     async function assertClock(seconds) {
       const frame = await page.evaluate(() => ({
-        countdown: document.querySelector('#experience-clock b').textContent,
+        countdown: document.querySelector('#countdown-clock b').textContent,
         phase: document.querySelector('#year-act').dataset.phase,
         visible: [...document.querySelectorAll('.year-horse,.goat-stage,.year-bubble,.tiny-speech,.tiny-quip')]
           .filter(element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
@@ -70,7 +70,7 @@ for (const [layout, options] of [
         animations: document.querySelector('#year-act').getAnimations({ subtree: true }).length,
       }));
       assert.deepEqual(frame, { countdown: String(seconds), phase: 'ready', visible: [], animations: 0 });
-      assert.ok(await page.locator('#experience-clock').isVisible());
+      assert.ok(await page.locator('#countdown-clock').isVisible());
     }
 
     async function assertLetterBounds(selector, checkNavigation = false) {
@@ -102,14 +102,13 @@ for (const [layout, options] of [
     await activate('#farewell');
     await chapter(page, 'countdown');
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 300));
-    await activate('#experience-button');
     for (let seconds = 10; seconds > 0; seconds--) {
       await assertClock(seconds);
       await page.clock.runFor(1_000);
     }
 
     await phase('entrance');
-    assert.equal(await page.locator('#experience-clock b').textContent(), '');
+    assert.equal(await page.locator('#countdown-clock b').textContent(), '');
     assert.equal(await page.locator('#clock-view').isVisible(), false);
     assert.equal(await page.locator('#new-year').getAttribute('aria-label'), '2026');
     assert.ok(await page.locator('.year-six').isVisible());
@@ -133,12 +132,8 @@ for (const [layout, options] of [
     await activate('#celebration-experience');
     await assertClock(10);
     assert.equal(await page.locator('.goat-stage').getAttribute('data-trick'), null);
-    await activate('#real-button');
-    assert.ok(await page.locator('#real-clock').isVisible());
     assert.equal(await page.locator('#celebration').isVisible(), false);
-    await activate('#experience-button');
-    await assertClock(10);
-    await page.clock.fastForward(10_000);
+    await page.clock.runFor(10_000);
     await phase('complete');
 
     await activate('#flight-next');
@@ -184,8 +179,9 @@ for (const [layout, options] of [
     await chapter(page, 'intro');
     await wakeTiny(page, touch);
     await chargeByKeyboard(page);
-    await page.clock.fastForward(24 * 60 * 60 * 1_000);
     await activate('#farewell');
+    await chapter(page, 'countdown');
+    await page.clock.runFor(10_000);
     await activate('#flight-next');
     await activate('#delivery');
     await letterPhase('closed');
@@ -391,11 +387,8 @@ test('desktop runs the eight scenes with audio, a personal letter and a replay',
   await page.locator('#farewell').click();
   await page.locator('#stage[data-scene="memories"].dissolving').waitFor();
   await chapter(page, 'countdown');
-  const values = await page.locator('#real-clock b').allTextContents();
-  assert.deepEqual(values.slice(0, 3), ['01', '00', '06']);
-  await page.locator('#experience-button').click();
-  assert.equal(await page.locator('#experience-clock b').textContent(), '10');
-  await page.clock.fastForward(10_600);
+  assert.equal(await page.locator('#countdown-clock b').textContent(), '10');
+  await page.clock.runFor(10_000);
   await page.locator('#new-year').waitFor();
   await page.locator('#flight-next').click();
   await chapter(page, 'flight');
@@ -427,51 +420,6 @@ test('desktop runs the eight scenes with audio, a personal letter and a replay',
   assert.deepEqual(diagnostics, []);
 });
 
-test('real countdown reaches midnight in Vietnam and offers a replay of the countdown', async t => {
-  const page = await browser.newPage({ reducedMotion: 'reduce' });
-  t.after(() => page.close());
-  await page.clock.install({ time: new Date('2026-12-31T16:59:50.000Z') });
-  await page.goto(url);
-  await reachClock(page);
-  assert.ok(Number(await page.locator('#real-clock b').last().textContent()) > 0);
-  await page.clock.fastForward(12_000);
-  await page.locator('#new-year').waitFor();
-  assert.deepEqual(await page.locator('#real-clock b').allTextContents(), ['00', '00', '00', '00']);
-  await page.locator('#celebration-experience').click();
-  assert.equal(await page.locator('#experience-clock b').textContent(), '10');
-  await page.locator('#real-button').click();
-  await page.locator('#new-year').waitFor();
-});
-
-test('missing or timezone-less countdown config keeps Vietnamese midnight across device timezones', async t => {
-  const variants = [
-    ['missing countdown block', /countdown:\s*\{[^}]+\},/, ''],
-    ['target without timezone', '2027-01-01T00:00:00+07:00', '2027-01-01T00:00:00'],
-  ];
-  for (const [label, pattern, replacement] of variants) {
-    await t.test(label, async subtest => {
-      const page = await browser.newPage({ reducedMotion: 'reduce', timezoneId: 'America/Los_Angeles' });
-      subtest.after(() => page.close());
-      const errors = [];
-      page.on('pageerror', error => errors.push(error.message));
-      await page.route(address => address.pathname.endsWith('/config.js'), async route => {
-        const response = await route.fetch();
-        const body = await response.text();
-        assert.notEqual(body.replace(pattern, replacement), body, 'The test must modify the countdown config');
-        await route.fulfill({ response, body: body.replace(pattern, replacement) });
-      });
-      await page.clock.setFixedTime(new Date('2026-12-31T16:59:50Z'));
-      await page.goto(url);
-      await reachClock(page);
-      assert.deepEqual(await page.locator('#real-clock b').allTextContents(), ['00', '00', '00', '10']);
-      assert.equal(await page.locator('#clock-note').textContent(), '00:00 · 01.01.2027');
-      await page.locator('#experience-button').click();
-      assert.equal(await page.locator('#experience-clock b').textContent(), '10');
-      assert.deepEqual(errors, []);
-    });
-  }
-});
-
 test('compact touch layout, post-midnight entry, HTML-safe recipient and unavailable storage', async t => {
   const page = await browser.newPage({
     ...devices['iPhone 13'], viewport: { width: 320, height: 568 }, reducedMotion: 'reduce',
@@ -490,7 +438,7 @@ test('compact touch layout, post-midnight entry, HTML-safe recipient and unavail
   const recipient = '<svg data-test="ngoc"></svg>';
   const address = new URL(url);
   address.searchParams.set('to', recipient);
-  await page.clock.setFixedTime(new Date('2027-01-01T02:05:00.000Z'));
+  await page.clock.install({ time: new Date('2027-01-01T02:05:00.000Z') });
   await page.goto(address.href);
   await noOverflow(page);
   await wakeTiny(page, true);
@@ -500,6 +448,8 @@ test('compact touch layout, post-midnight entry, HTML-safe recipient and unavail
   await page.locator('#portal-button').tap();
   await noOverflow(page);
   await page.locator('#farewell').tap();
+  await chapter(page, 'countdown');
+  await page.clock.runFor(10_000);
   await page.locator('#new-year').waitFor();
   await noOverflow(page);
   await page.locator('#flight-next').tap();
@@ -538,10 +488,11 @@ test('visitors can copy the share link manually when native sharing and clipboar
       value: { writeText: () => Promise.reject(new Error('Clipboard denied')) },
     });
   });
-  await page.clock.setFixedTime(new Date('2027-01-01T00:05:00+07:00'));
+  await page.clock.install({ time: new Date('2027-01-01T00:05:00+07:00') });
   const address = new URL('?to=Minh', url).href;
   await page.goto(address);
   await reachClock(page);
+  await page.clock.runFor(10_000);
   await page.locator('#flight-next').click();
   await page.locator('#delivery').click();
   await page.locator('#opening-envelope').click();
@@ -577,7 +528,10 @@ test('the final sky and fireworks button work by touch without firing on share o
   });
   await wakeTiny(page, true);
   await chargeByKeyboard(page);
-  for (const id of ['farewell', 'flight-next', 'delivery', 'opening-envelope', 'letter-next', 'wish-next']) {
+  await page.locator('#farewell').tap();
+  await chapter(page, 'countdown');
+  await page.clock.runFor(10_000);
+  for (const id of ['flight-next', 'delivery', 'opening-envelope', 'letter-next', 'wish-next']) {
     await page.locator('#' + id).tap();
   }
   await chapter(page, 'final');
@@ -623,7 +577,6 @@ test('midnight particle fireworks follow the original horse/goat act, load real 
   await reachClock(page);
   await page.locator('.year-horse svg').waitFor({ state: 'attached' });
   await page.locator('.year-goat svg').waitFor({ state: 'attached' });
-  await page.locator('#experience-button').click();
   await page.clock.runFor(10_000);
   await page.locator('#year-act[data-phase="complete"]').waitFor();
   await page.clock.runFor(3_000);
@@ -731,7 +684,6 @@ test('Tiny reacts to taps, double taps, repeated taps, long press, inactivity, a
 
   // Scene 4: Countdown -> entrance -> impact shocked (surprised) -> fireworks dancing
   await chapter(page, 'countdown');
-  await page.locator('#experience-button').tap();
   await page.clock.runFor(10_050);
   await page.locator('#year-act[data-phase="entrance"]').waitFor();
   await page.locator('#year-act[data-phase="impact"]').waitFor();
@@ -804,7 +756,7 @@ test('interactive 2027 fireworks playground launches exact-coordinate and salvo 
   });
 
   await reachClock(page);
-  await page.clock.runFor(6000);
+  await page.clock.runFor(10_000);
   await page.locator('#year-act[data-phase="complete"]').waitFor();
 
   // Full-bleed celebration without a decorative frame or Tiny's circular halo

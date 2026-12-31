@@ -22,12 +22,6 @@ export default {
     'Happy New Year 2027!',
   ],
   music: { src: './assets/audio/new-year-bgm.mp3', volume: .46 },
-  countdown: {
-    target: '2027-01-01T00:00:00+07:00',
-    experienceSeconds: 10,
-    defaultMode: 'real',
-    allowExperience: true,
-  },
   colors: {
     midnight: '#080B1E',
     purple: '#1B1640',

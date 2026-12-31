@@ -32,8 +32,8 @@ Các mục dưới đây có thể chỉnh trong [config.js](./config.js).
 | `recipient`, `sender` | Tên người nhận và chữ ký. `?to=Ng%E1%BB%8Dc` đặt tên người nhận thành Ngọc. |
 | `dialogue`, `reflections`, `letter` | Lời thoại, lời tạm biệt và từng đoạn thư. |
 | `music.src`, `music.volume` | Đường dẫn âm thanh được phép sử dụng và mức âm lượng. Âm thanh mở sau thao tác đầu tiên. |
-| `countdown.target` | Thời điểm ISO 8601 có độ lệch múi giờ. Mặc định là `2027-01-01T00:00:00+07:00`. |
-| `countdown.experienceSeconds`, `countdown.defaultMode`, `countdown.allowExperience` | Thời lượng, chế độ khởi đầu và quyền chuyển sang trải nghiệm. `?mode=experience` mở đồng hồ trải nghiệm khi đến cảnh giao thừa. |
+
+Cảnh giao thừa luôn đếm từ 10 đến 1 và tạm dừng khi tab bị ẩn. Nút xem lại bắt đầu một lượt đếm mới.
 | `colors` | Màu chủ đạo cho giao diện và hạt sáng. |
 
 Đồng hồ thực dùng giờ hệ thống trên thiết bị. Sau thời điểm giao thừa, cảnh chào năm mới hiện ngay và vẫn cho phép chạy lại phần đếm 10 giây. Liên kết chia sẻ mang theo tên người nhận trong URL. Điều ước được lưu theo trình duyệt và địa chỉ website.
@@ -60,6 +60,7 @@ node --check audio.js
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node --test tests/browser.test.mjs
+node --test tests/countdown.test.mjs
 ```
 
 Có thể đặt `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` để dùng Chrome có sẵn. Nếu Playwright nằm ở dự án khác, đặt `TINY_PLAYWRIGHT_MODULE` thành đường dẫn tuyệt đối tới `playwright/index.mjs`. Có thể đặt `TINY_TEST_URL` để thử địa chỉ khác. Trang được phục vụ trực tiếp từ các tệp tĩnh.

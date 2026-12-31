@@ -16,12 +16,12 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Tiny cùng ngựa và dê chào năm mới 2027.">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=letter-opening-2">
+  <link rel="stylesheet" href="./styles.css?v=story-countdown-1">
   <link rel="stylesheet" href="./intro.css?v=fullscreen-1">
   <link rel="stylesheet" href="./year-transition.css?v=year-countdown-1">
   <link rel="stylesheet" href="./tiny-character.css?v=2">
   <title>Tiny — Tạm biệt 2026, Chào 2027!</title>
-  <script type="module" src="./script.js?v=countdown-letter-1"></script>
+  <script type="module" src="./script.js?v=story-countdown-1"></script>
 </head>
 <body>
   <div class="film" data-opening="sleep">
@@ -119,17 +119,9 @@
 
       <section class="scene countdown centered" id="countdown" aria-labelledby="countdown-title" hidden>
         <div id="clock-view">
-          <p class="kicker">✦ &nbsp; GIỜ VIỆT NAM · UTC+7 &nbsp; ✦</p>
+          <p class="kicker">✦ &nbsp; ĐẾM NGƯỢC CÙNG TINY &nbsp; ✦</p>
           <h2 id="countdown-title" tabindex="-1">Khoảnh khắc <em>giao thừa</em></h2>
-          <div id="real-clock" class="clock" role="timer" aria-label="Thời gian còn lại đến giao thừa">
-            <div><b>00</b><span>Ngày</span></div><div><b>00</b><span>Giờ</span></div><div><b>00</b><span>Phút</span></div><div><b>00</b><span>Giây</span></div>
-          </div>
-          <div id="experience-clock" class="clock experience-clock" role="timer" aria-label="Đếm ngược trải nghiệm" hidden><b>10</b></div>
-          <p id="clock-note">00:00 · 01.01.2027</p>
-          <div class="actions">
-            <button class="gold-button" id="experience-button" type="button">Trải nghiệm giao thừa <span aria-hidden="true">✦</span></button>
-            <button class="pill" id="real-button" type="button" hidden>Về đồng hồ thực</button>
-          </div>
+          <div id="countdown-clock" role="timer" aria-label="Đếm ngược giao thừa"><b>10</b></div>
         </div>
         <div class="celebration" id="celebration" hidden>
           <p class="kicker" id="new-year-count" aria-hidden="true"></p>
@@ -173,8 +165,8 @@
                 </svg>
                 <span>Bắn pháo hoa</span>
               </button>
-              <button class="gold-button" type="button" data-go="flight" id="flight-next" hidden>Nhận lời chúc <span aria-hidden="true">⟶</span></button>
-              <button class="pill" type="button" id="celebration-experience" hidden>Xem lại màn giao thừa</button>
+              <button class="gold-button" type="button" id="flight-next" hidden disabled>Nhận lời chúc <span aria-hidden="true">⟶</span></button>
+              <button class="pill" type="button" id="celebration-experience" hidden disabled>Xem lại màn giao thừa</button>
             </div>
           </div>
         </div>

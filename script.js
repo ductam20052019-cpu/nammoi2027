@@ -1,4 +1,4 @@
-import config from './config.js?v=2027-pronouns-1';
+import config from './config.js?v=story-countdown-1';
 import { NightEffects } from './night.js?v=2027-playground-2';
 import { Soundtrack } from './audio.js?v=2027-fireworks-1';
 import { TinyCharacter } from './tiny-character.js?v=countdown-reset-1';
@@ -27,32 +27,6 @@ const storage = {
 const wishesKey = 'tiny-2027:wishes';
 const soundKey = 'tiny-2027:muted';
 const recipient = Array.from((query.get('to') || '').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu, '').trim()).slice(0, 48).join('') || config.recipient;
-const countdownConfig = config.countdown ?? {};
-const defaultTarget = '2027-01-01T00:00:00+07:00';
-const defaultTargetMs = Date.parse(defaultTarget);
-const configuredTarget = typeof countdownConfig.target === 'string' ? countdownConfig.target.trim() : '';
-const hasTimeZone = /T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(configuredTarget);
-const parsedTargetMs = hasTimeZone ? Date.parse(configuredTarget) : NaN;
-const hasValidTarget = Number.isFinite(parsedTargetMs);
-const targetMs = hasValidTarget ? parsedTargetMs : defaultTargetMs;
-if (!hasValidTarget) {
-  console.warn(`Invalid countdown.target or missing timezone. Falling back to ${defaultTarget}.`);
-}
-const experienceSeconds = clamp(Math.floor(Number(countdownConfig.experienceSeconds)) || 10, 1, 600);
-function formatTargetClock(ms) {
-  try {
-    const parts = new Intl.DateTimeFormat('vi-VN', {
-      timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-    }).formatToParts(new Date(ms));
-    const part = type => parts.find(entry => entry.type === type)?.value;
-    return `${part('hour')}:${part('minute')} · ${part('day')}.${part('month')}.${part('year')}`;
-  } catch {
-    return '00:00 · 01.01.2027';
-  }
-}
-const clockDate = formatTargetClock(targetMs);
-
 for (const [role, color] of Object.entries(config.colors)) {
   document.documentElement.style.setProperty(`--${role}`, color);
 }
@@ -473,15 +447,11 @@ function memories(local) {
 }
 
 function countdown(local) {
+  const scene = $('#countdown');
   const clockView = $('#clock-view');
-  const realClock = $('#real-clock');
-  const expClock = $('#experience-clock');
-  const expButton = $('#experience-button');
-  const realButton = $('#real-button');
+  const clock = $('#countdown-clock');
+  const number = clock.querySelector('b');
   const again = $('#celebration-experience');
-  const numbers = [...realClock.querySelectorAll('b')];
-  const expNumber = expClock.querySelector('b');
-  const note = $('#clock-note');
   const celebration = $('#celebration');
   const act = $('#year-act');
   const yearCount = $('#new-year-count');
@@ -493,7 +463,8 @@ function countdown(local) {
   const goat = act.querySelector('.year-goat');
   const goatStage = act.querySelector('.goat-stage');
   const goatBubble = act.querySelector('.goat-bubble');
-  const canExperience = countdownConfig.allowExperience !== false;
+  const countdownSeconds = 10;
+  const secondMs = 1_000;
   const goatTricks = ['jump', 'jig', 'buck'];
   const goatQuips = [
     'Bắn nữa đi, năm mới mà!',
@@ -501,8 +472,8 @@ function countdown(local) {
     'Từ từ, hết ngân sách pháo hoa rồi!',
   ];
   let trickIndex = 0, goatQuipIndex = 0, goatTrickTimer = 0, goatQuipTimer = 0;
-  let mode, deadline, previous, timer = 0;
-  let cycle = new SceneScope();
+  let seconds, remaining, startedAt, timer;
+  let cycle;
 
   async function mountSprite(actor, file) {
     if (actor.firstElementChild) return;
@@ -522,21 +493,28 @@ function countdown(local) {
   mountSprite(horse, './assets/images/new-year-horse.svg');
   mountSprite(goat, './assets/images/new-year-goat.svg');
 
-  function pulse(clock) {
+  function displaySecond() {
+    number.textContent = String(seconds);
+    if (document.hidden) return;
+    const intensity = 1 - seconds / countdownSeconds;
+    tryAudio(() => {
+      sound.setLevel(.78 + intensity * .65);
+      sound.cue('count', intensity);
+    });
+    tinyActor.onCountdownTick(seconds, clock);
+    if (motion.matches) return;
     clock.classList.remove('pulse');
     void clock.offsetWidth;
     clock.classList.add('pulse');
-    if (!document.hidden) {
-      const point = sky.pointFor(clock);
-      sky.sparks(point.x, point.y, 8 + (11 - Math.min(previous, 10)) * 2, 1.4);
-    }
+    const point = sky.pointFor(clock);
+    sky.sparks(point.x, point.y, 8 + (11 - seconds) * 2, 1.4);
   }
 
   function beginYear() {
+    scene.dataset.countdownState = 'YEAR_TRANSITION';
     clockView.hidden = true;
-    expNumber.textContent = '';
-    realClock.classList.remove('pulse');
-    expClock.classList.remove('pulse');
+    number.textContent = '';
+    clock.classList.remove('pulse');
     celebration.hidden = false;
     if (motion.matches) {
       finishYear();
@@ -559,7 +537,8 @@ function countdown(local) {
   }
 
   function finishYear() {
-    if (act.dataset.phase === 'complete') return;
+    if (scene.dataset.countdownState !== 'YEAR_TRANSITION') return;
+    scene.dataset.countdownState = 'CELEBRATION';
     stage.classList.add('celebrating', 'fireworks-playground');
     act.dataset.phase = 'complete';
     tinyActor.onFireworksCelebration();
@@ -577,8 +556,8 @@ function countdown(local) {
     }
     fireworkHint.hidden = false;
     fireworkBtn.hidden = false;
-    flight.hidden = false;
-    again.hidden = !canExperience;
+    flight.hidden = flight.disabled = false;
+    again.hidden = again.disabled = false;
   }
 
   function impactYear() {
@@ -607,92 +586,82 @@ function countdown(local) {
     afterAnimation(goat, 'year-goat-victory-dance', cycle, finishYear);
   }
 
-  function tick() {
-    if (act.dataset.phase !== 'ready' || local.signal.aborted) return;
+  function pauseSecond(pausedAt = performance.now()) {
+    if (startedAt === undefined) return;
     clearTimeout(timer);
-    timer = 0;
-    const remaining = deadline - Date.now();
-    const seconds = Math.max(0, Math.ceil(remaining / 1000));
-    if (seconds !== previous) {
-      previous = seconds;
-      if (mode === 'experience') {
-        if (seconds > 0) expNumber.textContent = String(seconds);
-      } else {
-        const values = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
-        numbers.forEach((number, i) => { number.textContent = String(values[i]).padStart(2, '0'); });
-      }
-      if (seconds > 0 && (mode === 'experience' || seconds <= 10)) {
-        const ratio = mode === 'experience' ? seconds / experienceSeconds : seconds / 10;
-        const intensity = Math.max(0, 1 - ratio);
-        sound.setLevel(.78 + intensity * .65);
-        sound.cue('count', intensity);
-        const activeClock = mode === 'experience' ? expClock : realClock;
-        tinyActor.onCountdownTick(seconds, activeClock);
-        if (!motion.matches) pulse(activeClock);
-      }
+    const elapsed = Math.max(0, pausedAt - startedAt);
+    remaining = Math.max(0, remaining - elapsed);
+    startedAt = undefined;
+  }
+
+  function resumeSecond() {
+    if (scene.dataset.countdownState !== 'COUNTDOWN' || document.hidden || startedAt !== undefined) return;
+    startedAt = performance.now();
+    timer = setTimeout(advanceSecond, Math.ceil(remaining));
+  }
+
+  function advanceSecond() {
+    if (scene.dataset.countdownState !== 'COUNTDOWN' || document.hidden || local.signal.aborted) return;
+    pauseSecond();
+    if (remaining > 0) {
+      resumeSecond();
+      return;
     }
-    if (remaining <= 0) {
+    if (--seconds === 0) {
       beginYear();
       return;
     }
-    const nextSecond = remaining % 1000 || 1000;
-    timer = setTimeout(tick, nextSecond);
+    // Give every digit its full second, even when the previous callback ran late.
+    remaining = secondMs;
+    displaySecond();
+    resumeSecond();
   }
 
-  function start(nextMode) {
-    clearTimeout(timer);
-    cycle.stop();
-    cycle = new SceneScope();
-    if (act.dataset.phase !== 'ready') {
+  function start() {
+    pauseSecond();
+    if (cycle) {
+      cycle.stop();
       sound.stopFireworks();
       sky.clearScene();
       stage.classList.remove('celebrating', 'fireworks-playground');
     }
+    cycle = new SceneScope();
     clearTimeout(goatTrickTimer);
     clearTimeout(goatQuipTimer);
     trickIndex = goatQuipIndex = 0;
     delete goatStage.dataset.trick;
     goatBubble.classList.remove('is-quip');
     goatBubble.textContent = '2027 tới rồi, né ra coi!';
-    realClock.classList.remove('pulse');
-    expClock.classList.remove('pulse');
+    clock.classList.remove('pulse');
+    scene.dataset.countdownState = 'COUNTDOWN';
     act.dataset.phase = 'ready';
     tinyActor.setScene('countdown', 'curious');
     year.setAttribute('aria-label', '2026');
     yearCount.textContent = '';
     fireworkHint.hidden = true;
     fireworkBtn.hidden = true;
-    flight.hidden = true;
-    again.hidden = true;
-    mode = nextMode;
-    previous = undefined;
-    const isExperience = mode === 'experience';
-    deadline = isExperience ? Date.now() + experienceSeconds * 1000 : targetMs;
-    clockView.hidden = false;
+    flight.hidden = flight.disabled = true;
+    again.hidden = again.disabled = true;
     celebration.hidden = true;
-    realClock.hidden = isExperience;
-    expClock.hidden = !isExperience;
-    realButton.hidden = !isExperience;
-    expButton.hidden = !canExperience || isExperience;
-    note.textContent = isExperience ? 'Chế độ trải nghiệm' : clockDate;
-    sound.setLevel(.79);
-    tick();
+    clockView.hidden = false;
+    seconds = countdownSeconds;
+    remaining = secondMs;
+    displaySecond();
+    resumeSecond();
   }
 
-  local.on(expButton, 'click', () => {
-    start('experience');
-    realButton.focus({ preventScroll: true });
-  });
   local.on(again, 'click', () => {
-    start('experience');
-    realButton.focus({ preventScroll: true });
+    if (scene.dataset.countdownState !== 'CELEBRATION') return;
+    start();
+    $('#countdown-title').focus({ preventScroll: true });
   });
-  local.on(realButton, 'click', () => {
-    start('real');
-    if (act.dataset.phase === 'ready' && canExperience) expButton.focus({ preventScroll: true });
+  local.on(flight, 'click', () => {
+    if (scene.dataset.countdownState !== 'CELEBRATION') return;
+    tryAudio(() => sound.cue('tap'));
+    go('flight');
   });
   local.on(fireworkBtn, 'click', () => {
-    if (act.dataset.phase !== 'complete') return;
+    if (scene.dataset.countdownState !== 'CELEBRATION') return;
     if (!motion.matches) {
       sky.launchSalvo(interactiveFireworkCue);
       if (goatStage && !goatStage.dataset.trick) {
@@ -706,7 +675,7 @@ function countdown(local) {
     tinyActor.onInteractiveFirework(innerWidth * 0.5, innerHeight * 0.24, true);
   });
   local.on(goatStage, 'click', event => {
-    if (act.dataset.phase !== 'complete') return;
+    if (scene.dataset.countdownState !== 'CELEBRATION') return;
     event.stopPropagation();
     const trick = goatTricks[trickIndex % goatTricks.length];
     trickIndex++;
@@ -737,22 +706,26 @@ function countdown(local) {
     }
   });
   local.on(stage, 'pointerdown', event => {
-    if (act.dataset.phase === 'complete') launchSkyFirework(event);
+    if (scene.dataset.countdownState === 'CELEBRATION') launchSkyFirework(event);
   }, { passive: true });
-  local.on(document, 'visibilitychange', () => {
-    if (document.hidden) sound.stopFireworks();
-    else tick();
+  local.on(document, 'visibilitychange', event => {
+    if (document.hidden) {
+      pauseSecond(event.timeStamp);
+      sound.stopFireworks();
+    } else {
+      resumeSecond();
+    }
   });
   local.on(motion, 'change', () => {
     if (!motion.matches) return;
     sound.stopFireworks();
-    if (['entrance', 'impact', 'drop'].includes(act.dataset.phase)) {
+    if (scene.dataset.countdownState === 'YEAR_TRANSITION') {
       cycle.stop();
       finishYear();
     }
   });
   local.signal.addEventListener('abort', () => {
-    clearTimeout(timer);
+    pauseSecond();
     clearTimeout(goatTrickTimer);
     clearTimeout(goatQuipTimer);
     stage.classList.remove('fireworks-playground');
@@ -760,8 +733,7 @@ function countdown(local) {
     sound.stopFireworks();
     sky.celebrationShow = null;
   }, { once: true });
-  const wantsExperience = (query.get('mode') || countdownConfig.defaultMode) === 'experience';
-  start(canExperience && wantsExperience ? 'experience' : 'real');
+  start();
 }
 
 function flight(local) {
