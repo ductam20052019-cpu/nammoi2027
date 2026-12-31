@@ -16,12 +16,12 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Tiny cùng ngựa và dê chào năm mới 2027.">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=final-celebration-1-selection-1">
+  <link rel="stylesheet" href="./styles.css?v=letter-opening-1">
   <link rel="stylesheet" href="./intro.css?v=fullscreen-1">
-  <link rel="stylesheet" href="./year-transition.css?v=year-alignment-1">
+  <link rel="stylesheet" href="./year-transition.css?v=year-countdown-1">
   <link rel="stylesheet" href="./tiny-character.css?v=2">
   <title>Tiny — Tạm biệt 2026, Chào 2027!</title>
-  <script type="module" src="./script.js?v=2027-final-celebration-2"></script>
+  <script type="module" src="./script.js?v=countdown-letter-1"></script>
 </head>
 <body>
   <div class="film" data-opening="sleep">
@@ -173,7 +173,7 @@
                 </svg>
                 <span>Bắn pháo hoa</span>
               </button>
-              <button class="gold-button" type="button" data-go="flight" id="flight-next">Nhận lời chúc <span aria-hidden="true">⟶</span></button>
+              <button class="gold-button" type="button" data-go="flight" id="flight-next" hidden>Nhận lời chúc <span aria-hidden="true">⟶</span></button>
               <button class="pill" type="button" id="celebration-experience" hidden>Xem lại màn giao thừa</button>
             </div>
           </div>
@@ -195,15 +195,17 @@
       <section class="scene letter centered" id="letter" aria-labelledby="letter-title" hidden>
         <p class="kicker">✦ &nbsp; TỪ TINY, GỬI BẠN &nbsp; ✦</p>
         <h2 id="letter-title" tabindex="-1">Bức thư <em>năm mới</em></h2>
-        <div class="letter-stack">
-          <div id="opening-envelope" aria-hidden="true"></div>
+        <div class="letter-stack" data-letter-phase="closed">
+          <div class="letter-envelope">
+            <button class="envelope-button" type="button" id="opening-envelope" aria-label="Mở thư năm mới" aria-controls="letter-paper"></button>
+          </div>
           <article class="letter-paper" id="letter-paper" hidden>
-            <div class="letter-heading"><h3 id="recipient"></h3><span aria-hidden="true">✦</span></div>
+            <div class="letter-heading"><h3 id="recipient" tabindex="-1"></h3><span aria-hidden="true">✦</span></div>
             <div id="letter-copy"></div>
             <p class="signature" id="signature"></p>
           </article>
         </div>
-        <div class="actions letter-actions"><button class="pill" id="show-letter" type="button" hidden>Hiện toàn bộ lời thư</button><button class="gold-button" type="button" data-go="wishes" id="letter-next" hidden>Gửi một điều ước <span aria-hidden="true">⟶</span></button></div>
+        <div class="actions letter-actions"><button class="gold-button" type="button" data-go="wishes" id="letter-next" hidden>Gửi một điều ước <span aria-hidden="true">⟶</span></button></div>
       </section>
 
       <section class="scene wishes centered" id="wishes" aria-labelledby="wishes-title" hidden>

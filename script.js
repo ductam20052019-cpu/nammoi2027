@@ -1,7 +1,7 @@
 import config from './config.js?v=2027-pronouns-1';
 import { NightEffects } from './night.js?v=2027-playground-2';
 import { Soundtrack } from './audio.js?v=2027-fireworks-1';
-import { TinyCharacter } from './tiny-character.js?v=2';
+import { TinyCharacter } from './tiny-character.js?v=countdown-reset-1';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -116,6 +116,14 @@ class SceneScope {
   stop() { this.controller.abort(); }
 }
 
+function afterAnimation(element, name, local, action) {
+  const animation = element.getAnimations().find(item => item.animationName === name);
+  const finish = () => { if (!local.signal.aborted) action(); };
+  if (animation) animation.finished.then(finish, () => {});
+  else finish();
+  return animation;
+}
+
 function tryAudio(action) {
   try {
     action();
@@ -193,7 +201,7 @@ function go(name, immediate = false) {
   const outgoing = document.getElementById(activeName);
 
   function switchScene() {
-    stage.classList.remove('departing', 'charged', 'dissolving', 'celebrating', 'fireworks-playground', 'flying', 'opening', 'wish-launched');
+    stage.classList.remove('departing', 'charged', 'dissolving', 'celebrating', 'fireworks-playground', 'flying', 'wish-launched');
     outgoing.hidden = true;
     outgoing.classList.remove('current');
     sky.clearScene(name === 'countdown' && activeName === 'memories');
@@ -481,10 +489,11 @@ function countdown(local) {
   const flight = $('#flight-next');
   const fireworkBtn = $('#firework-button');
   const fireworkHint = $('#firework-hint');
+  const horse = act.querySelector('.year-horse');
+  const goat = act.querySelector('.year-goat');
   const goatStage = act.querySelector('.goat-stage');
   const goatBubble = act.querySelector('.goat-bubble');
   const canExperience = countdownConfig.allowExperience !== false;
-  const approach = 2800;
   const goatTricks = ['jump', 'jig', 'buck'];
   const goatQuips = [
     'Bắn nữa đi, năm mới mà!',
@@ -492,7 +501,7 @@ function countdown(local) {
     'Từ từ, hết ngân sách pháo hoa rồi!',
   ];
   let trickIndex = 0, goatQuipIndex = 0, goatTrickTimer = 0, goatQuipTimer = 0;
-  let mode, deadline, previous, timer = 0, entering = false, celebrated = false, postMidnight = false;
+  let mode, deadline, previous, timer = 0;
   let cycle = new SceneScope();
 
   async function mountSprite(actor, file) {
@@ -510,8 +519,8 @@ function countdown(local) {
     }
   }
 
-  mountSprite(act.querySelector('.year-horse'), './assets/images/new-year-horse.svg');
-  mountSprite(act.querySelector('.year-goat'), './assets/images/new-year-goat.svg');
+  mountSprite(horse, './assets/images/new-year-horse.svg');
+  mountSprite(goat, './assets/images/new-year-goat.svg');
 
   function pulse(clock) {
     clock.classList.remove('pulse');
@@ -523,23 +532,34 @@ function countdown(local) {
     }
   }
 
-  function preview(ms) {
-    entering = true;
+  function beginYear() {
     clockView.hidden = true;
+    expNumber.textContent = '';
+    realClock.classList.remove('pulse');
+    expClock.classList.remove('pulse');
     celebration.hidden = false;
-    yearCount.textContent = postMidnight ? '' : String(Math.ceil(ms / 1000));
-    act.style.setProperty('--year-approach', `${ms}ms`);
+    if (motion.matches) {
+      finishYear();
+      return;
+    }
     act.dataset.phase = 'entrance';
     tinyActor.onYearApproach(act);
-    if (!motion.matches && !document.hidden) {
-      [0.18, 0.31, 0.44].forEach((step, idx) => {
-        cycle.after(ms * step, () => tryAudio(() => sound.cue('year-sneak', idx)));
-      });
-      cycle.after(ms * 0.73, () => tryAudio(() => sound.cue('year-gasp')));
-    }
+    const entrance = afterAnimation(horse, 'year-horse-entrance', cycle, impactYear);
+    const runtime = entrance?.effect.getTiming().duration ?? 0;
+    [0.18, 0.31, 0.44].forEach((step, index) => {
+      yearCue('entrance', runtime * step, 'year-sneak', index);
+    });
+    yearCue('entrance', runtime * 0.73, 'year-gasp');
+  }
+
+  function yearCue(phase, delay, cue, amount) {
+    cycle.after(delay, () => {
+      if (act.dataset.phase === phase && !document.hidden) tryAudio(() => sound.cue(cue, amount));
+    });
   }
 
   function finishYear() {
+    if (act.dataset.phase === 'complete') return;
     stage.classList.add('celebrating', 'fireworks-playground');
     act.dataset.phase = 'complete';
     tinyActor.onFireworksCelebration();
@@ -561,47 +581,42 @@ function countdown(local) {
     again.hidden = !canExperience;
   }
 
-  function celebrate() {
-    clearTimeout(timer);
-    celebrated = true;
-    clockView.hidden = true;
-    celebration.hidden = false;
-    yearCount.textContent = '';
-    if (motion.matches || document.hidden) {
-      finishYear();
-      return;
-    }
-
-    const hit = sky.pointFor(act.querySelector('.year-impact'));
+  function impactYear() {
     act.dataset.phase = 'impact';
     tinyActor.onYearImpact();
-    tryAudio(() => sound.cue('year-kick'));
-    const slot = act.querySelector('.year-slot');
-    sky.sparks(hit.x, hit.y, 18, 1.35);
-    sky.confettiBurst?.(hit.x, hit.y, 30);
-    cycle.after(680, () => {
-      act.dataset.phase = 'drop';
-      cycle.after(240, () => {
+    if (!document.hidden) {
+      const hit = sky.pointFor(act.querySelector('.year-impact'));
+      tryAudio(() => sound.cue('year-kick'));
+      sky.sparks(hit.x, hit.y, 18, 1.35);
+      sky.confettiBurst?.(hit.x, hit.y, 30);
+    }
+    afterAnimation(act.querySelector('.year-exit'), 'year-eject-arc', cycle, dropYear);
+  }
+
+  function dropYear() {
+    act.dataset.phase = 'drop';
+    year.setAttribute('aria-label', '2027');
+    cycle.after(240, () => {
+      if (act.dataset.phase === 'drop' && !document.hidden) {
         tryAudio(() => sound.cue('year-land'));
-        if (slot && !document.hidden) {
-          const landed = sky.pointFor(slot);
-          sky.confettiBurst?.(landed.x, landed.y - 14, 52);
-        }
-      });
-      cycle.after(420, () => tryAudio(() => sound.cue('year-dance')));
-      cycle.after(1520, finishYear);
+        const landed = sky.pointFor(act.querySelector('.year-slot'));
+        sky.confettiBurst?.(landed.x, landed.y - 14, 52);
+      }
     });
+    yearCue('drop', 420, 'year-dance');
+    afterAnimation(goat, 'year-goat-victory-dance', cycle, finishYear);
   }
 
   function tick() {
-    if (celebrated || (postMidnight && entering) || local.signal.aborted) return;
+    if (act.dataset.phase !== 'ready' || local.signal.aborted) return;
     clearTimeout(timer);
+    timer = 0;
     const remaining = deadline - Date.now();
     const seconds = Math.max(0, Math.ceil(remaining / 1000));
     if (seconds !== previous) {
       previous = seconds;
       if (mode === 'experience') {
-        expNumber.textContent = String(seconds);
+        if (seconds > 0) expNumber.textContent = String(seconds);
       } else {
         const values = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
         numbers.forEach((number, i) => { number.textContent = String(values[i]).padStart(2, '0'); });
@@ -613,44 +628,36 @@ function countdown(local) {
         sound.cue('count', intensity);
         const activeClock = mode === 'experience' ? expClock : realClock;
         tinyActor.onCountdownTick(seconds, activeClock);
-        if (!motion.matches && !entering) pulse(activeClock);
+        if (!motion.matches) pulse(activeClock);
       }
     }
     if (remaining <= 0) {
-      if (postMidnight && !motion.matches && !document.hidden) {
-        preview(approach);
-        cycle.after(approach, celebrate);
-      } else {
-        celebrate();
-      }
+      beginYear();
       return;
     }
-    if (!motion.matches && !document.hidden && remaining <= approach) {
-      if (!entering) preview(remaining);
-      else yearCount.textContent = String(seconds);
-    }
     const nextSecond = remaining % 1000 || 1000;
-    const nextPreview = remaining > approach ? remaining - approach : Infinity;
-    timer = setTimeout(tick, Math.max(8, Math.min(nextSecond, nextPreview)));
+    timer = setTimeout(tick, nextSecond);
   }
 
   function start(nextMode) {
-    if (celebrated) {
+    clearTimeout(timer);
+    cycle.stop();
+    cycle = new SceneScope();
+    if (act.dataset.phase !== 'ready') {
       sound.stopFireworks();
       sky.clearScene();
       stage.classList.remove('celebrating', 'fireworks-playground');
     }
     clearTimeout(goatTrickTimer);
     clearTimeout(goatQuipTimer);
-    delete goatStage?.dataset.trick;
-    goatBubble?.classList.remove('is-quip');
-    if (goatBubble) goatBubble.textContent = '2027 tới rồi, né ra coi!';
-    cycle.stop();
-    cycle = new SceneScope();
-    celebrated = false;
-    entering = false;
+    trickIndex = goatQuipIndex = 0;
+    delete goatStage.dataset.trick;
+    goatBubble.classList.remove('is-quip');
+    goatBubble.textContent = '2027 tới rồi, né ra coi!';
+    realClock.classList.remove('pulse');
+    expClock.classList.remove('pulse');
     act.dataset.phase = 'ready';
-    tinyActor.setMood('curious');
+    tinyActor.setScene('countdown', 'curious');
     year.setAttribute('aria-label', '2026');
     yearCount.textContent = '';
     fireworkHint.hidden = true;
@@ -661,7 +668,6 @@ function countdown(local) {
     previous = undefined;
     const isExperience = mode === 'experience';
     deadline = isExperience ? Date.now() + experienceSeconds * 1000 : targetMs;
-    postMidnight = !isExperience && deadline <= Date.now();
     clockView.hidden = false;
     celebration.hidden = true;
     realClock.hidden = isExperience;
@@ -683,7 +689,7 @@ function countdown(local) {
   });
   local.on(realButton, 'click', () => {
     start('real');
-    if (!celebrated && canExperience) expButton.focus({ preventScroll: true });
+    if (act.dataset.phase === 'ready' && canExperience) expButton.focus({ preventScroll: true });
   });
   local.on(fireworkBtn, 'click', () => {
     if (act.dataset.phase !== 'complete') return;
@@ -737,7 +743,14 @@ function countdown(local) {
     if (document.hidden) sound.stopFireworks();
     else tick();
   });
-  local.on(motion, 'change', () => { if (motion.matches) sound.stopFireworks(); });
+  local.on(motion, 'change', () => {
+    if (!motion.matches) return;
+    sound.stopFireworks();
+    if (['entrance', 'impact', 'drop'].includes(act.dataset.phase)) {
+      cycle.stop();
+      finishYear();
+    }
+  });
   local.signal.addEventListener('abort', () => {
     clearTimeout(timer);
     clearTimeout(goatTrickTimer);
@@ -808,39 +821,61 @@ function flight(local) {
 }
 
 function letter(local) {
+  const stack = $('.letter-stack');
+  const tray = $('.letter-envelope');
   const envelope = $('#opening-envelope');
+  const flap = envelope.querySelector('.envelope-flap');
+  const insert = envelope.querySelector('.envelope-insert');
   const paper = $('#letter-paper');
-  const copy = $('#letter-copy');
+  const heading = $('#recipient');
   const next = $('#letter-next');
-  const show = $('#show-letter');
-  envelope.hidden = false;
+  stack.dataset.letterPhase = 'closed';
+  tray.hidden = false;
+  envelope.disabled = false;
   paper.hidden = true;
   next.hidden = true;
-  show.hidden = true;
-  $('#recipient').textContent = `Gửi ${recipient},`;
+  paper.style.removeProperty('--letter-from');
+  heading.textContent = `Gửi ${recipient},`;
   $('.letter .kicker').textContent = `✦  Từ ${config.sender}, gửi bạn  ✦`;
   $('#signature').textContent = `Thương mến, ${config.sender} ♡`;
-  sound.cue('letter');
-  stage.classList.add('opening');
-  copy.replaceChildren();
-  local.after(duration(880), () => {
-    envelope.hidden = true;
-    paper.hidden = false;
+  $('#letter-copy').replaceChildren(...config.letter.map(line => {
+    const paragraph = document.createElement('p');
+    paragraph.textContent = line;
+    return paragraph;
+  }));
+
+  function finish() {
+    stack.dataset.letterPhase = 'open';
+    tray.hidden = true;
+    paper.style.removeProperty('--letter-from');
     tinyActor.onLetterOpened();
-    const paragraphs = config.letter.map(() => {
-      const paragraph = document.createElement('p');
-      copy.append(paragraph);
-      return paragraph;
+    next.hidden = false;
+    heading.focus({ preventScroll: true });
+  }
+
+  function expand() {
+    const from = insert.getBoundingClientRect();
+    stack.dataset.letterPhase = 'expanding';
+    paper.hidden = false;
+    const to = paper.getBoundingClientRect();
+    paper.style.setProperty('--letter-from', `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`);
+    afterAnimation(paper, 'letter-expand', local, finish);
+  }
+
+  local.on(envelope, 'click', () => {
+    envelope.disabled = true;
+    tryAudio(() => sound.cue('letter'));
+    if (motion.matches) {
+      paper.hidden = false;
+      finish();
+      return;
+    }
+    stack.dataset.letterPhase = 'flap';
+    afterAnimation(flap, 'letter-flap-open', local, () => {
+      stack.dataset.letterPhase = 'extracting';
+      afterAnimation(insert, 'letter-extract', local, expand);
     });
-    show.hidden = motion.matches;
-    const finish = typeText(paragraphs, config.letter, local, 21, () => {
-      const moveFocus = document.activeElement === show;
-      show.hidden = true;
-      next.hidden = false;
-      if (moveFocus) next.focus({ preventScroll: true });
-    });
-    local.on(show, 'click', finish, { once: true });
-  });
+  }, { once: true });
 }
 
 function wishes(local) {

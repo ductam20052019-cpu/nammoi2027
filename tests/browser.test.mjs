@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import config from '../config.js';
 
 const modulePath = process.env.TINY_PLAYWRIGHT_MODULE;
 const { chromium, devices } = await import(modulePath ? pathToFileURL(modulePath).href : 'playwright');
@@ -40,6 +41,156 @@ async function reachClock(page) {
   await chargeByKeyboard(page);
   await page.locator('#farewell').click();
   await chapter(page, 'countdown');
+}
+
+for (const [layout, options] of [
+  ['desktop', { viewport: { width: 1440, height: 900 } }],
+  ['mobile', { ...devices['iPhone 13'], viewport: { width: 320, height: 568 } }],
+]) {
+  test(`scene transitions keep the countdown and envelope frames in order on ${layout}`, async t => {
+    const page = await browser.newPage(options);
+    t.after(() => page.close());
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => localStorage.setItem('tiny-2027:muted', 'true'));
+    await page.clock.install({ time: new Date('2026-12-31T13:00:00Z') });
+    await page.goto(url);
+    const touch = layout === 'mobile';
+    const activate = selector => touch ? page.locator(selector).tap() : page.locator(selector).click();
+    const phase = name => page.locator(`#year-act[data-phase="${name}"]`).waitFor();
+    const letterPhase = name => page.locator(`.letter-stack[data-letter-phase="${name}"]`).waitFor();
+
+    async function assertClock(seconds) {
+      const frame = await page.evaluate(() => ({
+        countdown: document.querySelector('#experience-clock b').textContent,
+        phase: document.querySelector('#year-act').dataset.phase,
+        visible: [...document.querySelectorAll('.year-horse,.goat-stage,.year-bubble,.tiny-speech,.tiny-quip')]
+          .filter(element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+          .map(element => element.className),
+        animations: document.querySelector('#year-act').getAnimations({ subtree: true }).length,
+      }));
+      assert.deepEqual(frame, { countdown: String(seconds), phase: 'ready', visible: [], animations: 0 });
+      assert.ok(await page.locator('#experience-clock').isVisible());
+    }
+
+    async function assertLetterBounds(selector, checkNavigation = false) {
+      const heading = await page.locator('#letter-title').boundingBox();
+      const element = await page.locator(selector).boundingBox();
+      assert.ok(element && element.y + 1 >= heading.y + heading.height, `${selector} overlaps the heading`);
+      await noOverflow(page);
+      if (checkNavigation) {
+        const next = await page.locator('#letter-next').boundingBox();
+        assert.ok(next && next.y + 1 >= element.y + element.height, `${selector} overlaps navigation`);
+      } else {
+        assert.equal(await page.locator('#letter-next').isVisible(), false);
+      }
+    }
+
+    async function checkOpenCard() {
+      await letterPhase('open');
+      await assertLetterBounds('#letter-paper', true);
+      assert.deepEqual(await page.locator('#letter-copy p').allTextContents(), config.letter);
+      assert.ok(await page.locator('#signature').isVisible());
+      const card = await page.locator('#letter-paper').boundingBox();
+      assert.ok(Math.abs(card.x + card.width / 2 - options.viewport.width / 2) < 2);
+      await page.locator('#letter-next').scrollIntoViewIfNeeded();
+      assert.ok(await page.locator('#letter-next').isVisible());
+    }
+
+    await wakeTiny(page, touch);
+    await chargeByKeyboard(page);
+    await activate('#farewell');
+    await chapter(page, 'countdown');
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 300));
+    await activate('#experience-button');
+    for (let seconds = 10; seconds > 0; seconds--) {
+      await assertClock(seconds);
+      await page.clock.runFor(1_000);
+    }
+
+    await phase('entrance');
+    assert.equal(await page.locator('#experience-clock b').textContent(), '');
+    assert.equal(await page.locator('#clock-view').isVisible(), false);
+    assert.equal(await page.locator('#new-year').getAttribute('aria-label'), '2026');
+    assert.ok(await page.locator('.year-six').isVisible());
+    assert.ok(await page.locator('.year-horse svg').isVisible());
+    assert.equal(await page.locator('.year-seven').isVisible(), false);
+    await page.clock.resume();
+    await page.waitForFunction(() => {
+      const act = document.querySelector('#year-act');
+      const goat = act.querySelector('.goat-stage');
+      const dialogue = act.querySelector('.goat-bubble');
+      return act.dataset.phase === 'entrance' && Number(getComputedStyle(goat).opacity) > .8 && Number(getComputedStyle(dialogue).opacity) > .5;
+    });
+    await phase('impact');
+    assert.ok(await page.locator('.year-exit').evaluate(element => element.contains(document.querySelector('.year-horse')) && element.contains(document.querySelector('.year-six'))));
+    assert.equal(await page.locator('.year-exit').evaluate(element => getComputedStyle(element).animationName), 'year-eject-arc');
+    await phase('drop');
+    assert.equal(await page.locator('.year-exit').isVisible(), false);
+    assert.equal(await page.locator('.year-seven').evaluate(element => getComputedStyle(element).animationName), 'year-seven-bounce');
+    await phase('complete');
+    assert.ok(await page.locator('#stage.fireworks-playground #firework-button').isVisible());
+    await activate('#celebration-experience');
+    await assertClock(10);
+    assert.equal(await page.locator('.goat-stage').getAttribute('data-trick'), null);
+    await activate('#real-button');
+    assert.ok(await page.locator('#real-clock').isVisible());
+    assert.equal(await page.locator('#celebration').isVisible(), false);
+    await activate('#experience-button');
+    await assertClock(10);
+    await page.clock.fastForward(10_000);
+    await phase('complete');
+
+    await activate('#flight-next');
+    await chapter(page, 'flight');
+    await page.clock.fastForward(3_000);
+    await activate('#delivery');
+    await chapter(page, 'letter');
+    await letterPhase('closed');
+    await page.clock.fastForward(2_000);
+    await letterPhase('closed');
+    assert.equal(await page.locator('#letter-paper').isVisible(), false);
+    await assertLetterBounds('#opening-envelope');
+    const target = await page.locator('#opening-envelope').boundingBox();
+    await activate('#opening-envelope');
+    assert.ok(await page.locator('#opening-envelope').isDisabled());
+    for (let tap = 0; tap < 3; tap++) {
+      if (touch) await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
+      else await page.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
+    }
+    await page.waitForFunction(() => document.querySelector('.letter-stack').dataset.letterPhase === 'flap'
+      && getComputedStyle(document.querySelector('#opening-envelope .envelope-flap')).transform.startsWith('matrix3d'));
+    await assertLetterBounds('#opening-envelope .envelope-flap');
+    await page.waitForFunction(() => {
+      const stack = document.querySelector('.letter-stack');
+      const insert = stack.querySelector('.envelope-insert');
+      const envelope = stack.querySelector('.envelope-back');
+      return stack.dataset.letterPhase === 'extracting' && insert.getBoundingClientRect().top < envelope.getBoundingClientRect().top - 10;
+    });
+    await assertLetterBounds('#opening-envelope .envelope-insert');
+    await letterPhase('expanding');
+    await assertLetterBounds('#letter-paper');
+    await checkOpenCard();
+
+    await activate('#letter-next');
+    await activate('#wish-next');
+    await chapter(page, 'final');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await activate('#replay');
+    await chapter(page, 'intro');
+    await wakeTiny(page, touch);
+    await chargeByKeyboard(page);
+    await page.clock.fastForward(24 * 60 * 60 * 1_000);
+    await activate('#farewell');
+    await activate('#flight-next');
+    await activate('#delivery');
+    await letterPhase('closed');
+    assert.ok(await page.locator('#opening-envelope').isEnabled());
+    assert.equal(await page.locator('#letter-paper').isVisible(), false);
+    await activate('#opening-envelope');
+    await checkOpenCard();
+    assert.deepEqual(errors, []);
+  });
 }
 
 async function verifyOpeningHandoff(page, touch = false) {
@@ -246,7 +397,8 @@ test('desktop runs the eight scenes with audio, a personal letter and a replay',
   await chapter(page, 'flight');
   await page.locator('#delivery').click();
   await chapter(page, 'letter');
-  await page.locator('#show-letter').click();
+  await page.locator('#opening-envelope').click();
+  await page.locator('#letter-next').waitFor();
   assert.equal(await page.locator('#recipient').textContent(), 'Gửi Ngọc,');
   assert.match(await page.locator('#letter-copy').textContent(), /Happy New Year 2027!/);
   await page.locator('#letter-next').click();
@@ -348,6 +500,7 @@ test('compact touch layout, post-midnight entry, HTML-safe recipient and unavail
   await noOverflow(page);
   await page.locator('#flight-next').tap();
   await page.locator('#delivery').tap();
+  await page.locator('#opening-envelope').tap();
   await page.locator('#letter-paper').waitFor();
   assert.equal(await page.locator('#recipient').textContent(), `Gửi ${recipient},`);
   assert.equal(await page.locator('#recipient svg').count(), 0);
@@ -387,6 +540,7 @@ test('visitors can copy the share link manually when native sharing and clipboar
   await reachClock(page);
   await page.locator('#flight-next').click();
   await page.locator('#delivery').click();
+  await page.locator('#opening-envelope').click();
   await page.locator('#letter-next').click();
   await page.locator('#wish-next').click();
   await page.locator('#share').click();
@@ -419,7 +573,7 @@ test('the final sky and fireworks button work by touch without firing on share o
   });
   await wakeTiny(page, true);
   await chargeByKeyboard(page);
-  for (const id of ['farewell', 'flight-next', 'delivery', 'letter-next', 'wish-next']) {
+  for (const id of ['farewell', 'flight-next', 'delivery', 'opening-envelope', 'letter-next', 'wish-next']) {
     await page.locator('#' + id).tap();
   }
   await chapter(page, 'final');
@@ -466,7 +620,7 @@ test('midnight particle fireworks follow the original horse/goat act, load real 
   await page.locator('.year-horse svg').waitFor({ state: 'attached' });
   await page.locator('.year-goat svg').waitFor({ state: 'attached' });
   await page.locator('#experience-button').click();
-  await page.clock.runFor(12_500);
+  await page.clock.runFor(10_000);
   await page.locator('#year-act[data-phase="complete"]').waitFor();
   await page.clock.runFor(3_000);
   const cues = await page.evaluate(() => window.midnightCues);
@@ -571,12 +725,14 @@ test('Tiny reacts to taps, double taps, repeated taps, long press, inactivity, a
   await page.locator('#farewell').tap();
   await page.clock.runFor(1300);
 
-  // Scene 4: Countdown -> impact shocked (surprised) -> fireworks dancing
+  // Scene 4: Countdown -> entrance -> impact shocked (surprised) -> fireworks dancing
   await chapter(page, 'countdown');
   await page.locator('#experience-button').tap();
   await page.clock.runFor(10_050);
+  await page.locator('#year-act[data-phase="entrance"]').waitFor();
+  await page.locator('#year-act[data-phase="impact"]').waitFor();
   assert.equal(await tinySet.getAttribute('data-tiny-state'), 'surprised');
-  await page.clock.runFor(2300);
+  await page.locator('#year-act[data-phase="complete"]').waitFor();
   assert.equal(await tinySet.getAttribute('data-tiny-state'), 'dancing');
   await page.locator('#flight-next').tap();
   await page.clock.runFor(350);
@@ -590,10 +746,10 @@ test('Tiny reacts to taps, double taps, repeated taps, long press, inactivity, a
 
   // Scene 6: Letter -> happy + hearts
   await chapter(page, 'letter');
-  await page.clock.runFor(950);
+  await page.locator('#opening-envelope').tap();
+  await page.locator('#letter-next').waitFor();
   assert.equal(await tinySet.getAttribute('data-tiny-state'), 'happy');
   assert.ok(await page.locator('.tiny-particle.is-heart').count() >= 1);
-  await page.locator('#show-letter').tap();
   await page.locator('#letter-next').tap();
   await page.clock.runFor(350);
 

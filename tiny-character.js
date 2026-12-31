@@ -390,10 +390,9 @@ export class TinyCharacter {
 
   say(text, durationMs = 2000, force = false) {
     if (!this.bubble || !text) return;
-    // Avoid overlapping the horse-and-goat kick bubble if year-act is currently in impact/drop
     const yearPhase = document.getElementById('year-act')?.dataset.phase;
-    if (this.scene === 'countdown' && (yearPhase === 'impact' || yearPhase === 'drop') && text !== 'Ủa alo???') {
-      return;
+    if (this.scene === 'countdown') {
+      if (yearPhase === 'ready' || (['impact', 'drop'].includes(yearPhase) && text !== 'Ủa alo???')) return;
     }
     const now = performance.now();
     if (!force && now - this.lastBubbleAt < 420) return;
@@ -445,6 +444,8 @@ export class TinyCharacter {
   setScene(sceneName, initialMood = 'idle') {
     this.scene = sceneName;
     this.tapTimes = [];
+    this.scriptedLockUntil = 0;
+    this.clearAction();
     this.cancelLongPress();
     cancelAnimationFrame(this.lanternFrame);
     this.lanternFrame = 0;
@@ -642,12 +643,16 @@ export class TinyCharacter {
     this.body.style.removeProperty('--look-tilt');
   }
 
-  triggerAction(className, durationMs = 600) {
-    if (!this.bob || this.motion.matches) return;
+  clearAction() {
     clearTimeout(this.actionTimer);
-    this.bob.classList.remove(
+    this.bob?.classList.remove(
       'act-bounce', 'act-joy', 'act-jump', 'act-shake', 'act-huff', 'act-stomp', 'act-nervous', 'act-shock', 'act-wave'
     );
+  }
+
+  triggerAction(className, durationMs = 600) {
+    if (!this.bob || this.motion.matches) return;
+    this.clearAction();
     void this.bob.offsetWidth;
     this.bob.classList.add(className);
     this.actionTimer = setTimeout(() => {

@@ -365,7 +365,7 @@
    PHASE 1: ENTRANCE (Horse chills -> Goat sneaks -> Turn & Pause -> Horse Gasps)
    ========================================================================== */
 [data-phase="entrance"] {
-  --t: var(--year-approach, 2800ms);
+  --t: 2800ms;
 }
 
 [data-phase="entrance"] .year-horse {

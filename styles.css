@@ -326,26 +326,42 @@ progress::-moz-progress-bar {background:linear-gradient(90deg,#bd75c4,#ffd693)}
 .envelope-art > span {position:absolute}
 .envelope-back,.envelope-front {inset:0;border-radius:8px}
 .envelope-back {background:linear-gradient(145deg,#e3aebc,#775485)}
-.envelope-insert {inset:7% 9%;border-radius:5px;background:linear-gradient(150deg,#fff3da,#efcfb3);transition:transform .57s .25s}
+.envelope-insert {inset:7% 9%;border-radius:5px;background:linear-gradient(150deg,#fff3da,#efcfb3)}
 .envelope-front {background:linear-gradient(143deg,#efc7c4 5%,#a57fa7 85%);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%)}
 .envelope-front::after {content:"";position:absolute;inset:0;background:linear-gradient(33deg,#ddadba,#f9d8d0);clip-path:polygon(0 100%,50% 43%,100% 100%);border-radius:8px}
-.envelope-flap {inset:0 0 37%;background:linear-gradient(160deg,#f9ddd4,#d299b3);clip-path:polygon(0 0,100% 0,55% 87%,50% 92%,45% 87%);border-radius:8px;transform-origin:top;transition:transform .7s .12s,opacity .6s .32s}
-.envelope-seal {left:50%;top:51%;display:grid;place-items:center;width:20%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;color:#ffe2a1;background:radial-gradient(circle at 30% 25%,#d16b8b,#932d62 70%);box-shadow:inset 0 0 0 2px #f2a7b360,0 3px 10px #5a214a82;font-size:clamp(1.15rem,5vw,1.8rem);transition:transform .35s,opacity .4s}
-.letter-stack {position:relative;width:min(100%,610px);min-height:190px;display:grid;place-items:center}
-#opening-envelope {width:min(83%,285px)}
-.opening .envelope-flap {transform:rotateX(167deg);opacity:.6}
-.opening .envelope-seal {transform:translate(-50%,-45%) rotate(-28deg) scale(.4);opacity:0}
-.opening .envelope-insert {transform:translateY(-50%)}
-.letter-paper {width:100%;position:relative;text-align:left;padding:19px 16px 15px;color:#402745;background:linear-gradient(131deg,#fff5dd,#f6dbba);border:1px solid #fff1cd;border-radius:5px;box-shadow:0 10px 44px #10071c8c;animation:letter-rise .72s cubic-bezier(.18,.72,.31,1) both}
-@keyframes letter-rise {from{opacity:.28;transform:translateY(26px) scale(.93)}to{opacity:1;transform:none}}
+.envelope-flap {inset:0 0 37%;background:linear-gradient(160deg,#f9ddd4,#d299b3);clip-path:polygon(0 0,100% 0,55% 87%,50% 92%,45% 87%);border-radius:8px;transform-origin:50% 0}
+.envelope-seal {left:50%;top:51%;display:grid;place-items:center;width:20%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;color:#ffe2a1;background:radial-gradient(circle at 30% 25%,#d16b8b,#932d62 70%);box-shadow:inset 0 0 0 2px #f2a7b360,0 3px 10px #5a214a82;font-size:clamp(1.15rem,5vw,1.8rem)}
+.letter-stack {--parchment:linear-gradient(131deg,#fff5dd,#f6dbba);position:relative;isolation:isolate;width:min(100%,610px)}
+.letter-envelope {display:grid;justify-items:center;padding-block:min(43%,145px) 1rem;overflow:clip}
+#opening-envelope {width:min(78%,260px);animation:none}
+#opening-envelope .envelope-insert {z-index:2;background:var(--parchment)}
+#opening-envelope .envelope-front {z-index:3}
+#opening-envelope .envelope-flap {z-index:4}
+#opening-envelope .envelope-seal {z-index:5}
+.letter-stack[data-letter-phase=flap] .envelope-flap {animation:letter-flap-open .58s cubic-bezier(.26,.64,.3,1) both}
+.letter-stack[data-letter-phase=flap] .envelope-seal {animation:letter-unseal .3s ease-out both}
+.letter-stack:is([data-letter-phase=extracting],[data-letter-phase=expanding]) .envelope-flap {z-index:1;transform:rotateX(-165deg);opacity:.8}
+.letter-stack:not([data-letter-phase=closed],[data-letter-phase=flap]) .envelope-seal {visibility:hidden}
+.letter-stack[data-letter-phase=extracting] .envelope-insert {animation:letter-extract .62s cubic-bezier(.2,.7,.35,1) both}
+.letter-stack[data-letter-phase=expanding] .letter-envelope {position:absolute;inset:0 0 auto;animation:letter-envelope-away .55s ease-out both}
+.letter-stack[data-letter-phase=expanding] .envelope-insert {visibility:hidden}
+.letter-stack[data-letter-phase=expanding] .letter-paper {animation:letter-expand .55s cubic-bezier(.24,.73,.3,1) both}
+.letter-stack:not([data-letter-phase=open]) .letter-paper > * {visibility:hidden}
+.letter-paper {width:100%;position:relative;text-align:left;padding:19px 16px 15px;color:#402745;background:var(--parchment);border:1px solid #fff1cd;border-radius:5px;box-shadow:0 10px 44px #10071c8c;transform-origin:top left}
+@keyframes letter-flap-open {to{transform:rotateX(-165deg);opacity:.8}}
+@keyframes letter-unseal {to{transform:translate(-50%,-45%) rotate(-28deg) scale(.4);opacity:0}}
+@keyframes letter-extract {to{transform:translateY(-110%)}}
+@keyframes letter-envelope-away {to{opacity:0}}
+@keyframes letter-expand {from{transform:var(--letter-from,none)}to{transform:none}}
 .letter-paper h3,.signature {font:400 clamp(1.22rem,4vw,1.82rem)/1.2 Charm,Georgia,serif;overflow-wrap:anywhere}
+#recipient:focus {outline:none}
 .letter-heading {display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.55rem;border-bottom:1px solid #b280a366;padding-bottom:.45rem}
 .letter-heading span {color:#a17153}
-#letter-copy {font:400 clamp(.96rem,3.95vw,1.25rem)/1.26 Charm,Georgia,serif}
+#letter-copy {font:400 clamp(1rem,3.95vw,1.25rem)/1.36 Charm,Georgia,serif}
 #letter-copy p+p {margin-top:.28em}
 .signature {text-align:right;margin-top:.5rem}
 .letter-actions {margin-top:4px}
-.letter.centered {padding-bottom:44px}
+.letter.centered {justify-content:flex-start;padding-block:max(clamp(64px,13dvh,126px),env(safe-area-inset-top)) max(44px,env(safe-area-inset-bottom))}
 
 .wish-orbit {width:128px;height:107px;display:grid;place-items:center;border:1px dashed #f5d78e50;border-radius:50%;background:radial-gradient(ellipse,#a464ae3e,transparent 72%)}
 .lantern {width:38px;height:53px;display:grid;place-items:center;border-radius:12px 12px 16px 16px;background:linear-gradient(90deg,#dc8c59,#fff1b7,#e0975d);box-shadow:0 0 33px #f7bd72;border:1px solid #f7d593;color:#9d503f;font-size:1.4rem;animation:float 4s infinite ease-in-out}
@@ -423,16 +439,6 @@ textarea,.share-link {width:100%;scroll-margin-block:96px;border:1px solid #edc7
   .scene.centered {gap:8px}
   .airmail {height:clamp(76px,25dvh,115px)}
   .memories .year {font-size:clamp(4.8rem,27dvh,7rem)}
-  .letter.centered {
-    display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);
-    align-content:center;
-    justify-items:center;
-    gap:6px 16px;
-    padding-block:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-bottom));
-  }
-  .letter > :is(.kicker,h2,.letter-actions) {grid-column:1}
-  .letter-stack {grid-column:2;grid-row:1 / span 3;min-height:0}
   .letter-paper {padding:12px 16px}
   #letter-copy {font-size:1.05rem}
   .wishes.centered {gap:5px;padding-block:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-bottom))}
