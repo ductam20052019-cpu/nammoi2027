@@ -1,41 +1,3 @@
-/* ==========================================================================
-   FULL-BLEED CELEBRATION SCENE (No decorative double border or corner lines)
-   ========================================================================== */
-.film:has(#stage[data-scene="countdown"] #celebration:not([hidden])) {
-  position: relative;
-  width: 100%;
-  max-width: none;
-  padding: 0;
-}
-
-.film:has(#stage[data-scene="countdown"] #celebration:not([hidden])) .top {
-  position: absolute;
-  z-index: 12;
-  inset: 0 0 auto;
-  width: min(100%, 1360px);
-  margin-inline: auto;
-  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 10px max(18px, env(safe-area-inset-left));
-}
-
-#stage[data-scene="countdown"]:has(#celebration:not([hidden])) {
-  min-height: 100vh;
-  min-height: 100svh;
-  min-height: 100dvh;
-  border: 0;
-  border-radius: 0;
-}
-
-#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .frame {
-  display: none;
-}
-
-#stage[data-scene="countdown"] #countdown:has(#celebration:not([hidden])) {
-  padding: calc(max(14px, env(safe-area-inset-top)) + 52px)
-           max(18px, env(safe-area-inset-right))
-           calc(max(20px, env(safe-area-inset-bottom)) + 18px)
-           max(18px, env(safe-area-inset-left));
-}
-
 /* Simplify Tiny in celebration: remove circular halo rings & 3D shell clash, show compact animated visor eyes + bubble */
 #stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set {
   width: 68px;
@@ -81,7 +43,7 @@
 }
 
 .year-act {
-  --goat-standoff: .96em;
+  --goat-standoff: .94em;
   width: 100%;
   display: grid;
   place-items: center;
@@ -91,14 +53,18 @@
 
 /* Keep "202" rock-solid stationary; cheerful, rounded, soft cream-to-gold typography without heavy orange extrusion. */
 .year-act .year {
+  /* A .85em-wide sprite paints about .76em vertically inside its 210 × 196 viewBox. */
+  --animal-width: .85em;
+  --hoof-inset: .11em;
   display: flex;
   align-items: baseline;
   margin: 0;
+  /* Reserve the animal's overhang without moving 202 when the last digit changes. */
+  padding-inline-end: .82em;
   font: 600 clamp(3rem, 12.6vw, 9.4rem)/1 var(--body, sans-serif);
   color: #fff3c8;
   letter-spacing: -.06em;
   text-shadow: none;
-  transform: translateX(-.15em);
 }
 
 .year-prefix,
@@ -152,31 +118,29 @@
   transform-origin: 50% 88%;
 }
 
-/* Character stages & ground shadows (Goat positioned closer to digit 7 for balanced lockup) */
+/* Set both sprites against the painted digit baseline, above the line box bottom. */
 .year-horse,
 .goat-stage {
   pointer-events: none;
   position: absolute;
-  width: .86em;
+  width: var(--animal-width);
+  bottom: var(--hoof-inset);
 }
 
 .year-horse {
-  left: .64em;
-  bottom: -.05em;
-  transform-origin: 50% 88%;
+  left: .68em;
+  transform-origin: 50% 97%;
 }
 
 .goat-stage {
-  left: .48em;
-  bottom: -.06em;
-  height: .82em;
+  left: .61em;
   visibility: hidden;
 }
 
 .goat-stage .year-goat {
   display: block;
   width: 100%;
-  transform-origin: 50% 88%;
+  transform-origin: 50% 97%;
 }
 
 .year-horse svg,
@@ -199,14 +163,14 @@
 
 .horse-shadow {
   width: .64em;
-  left: .80em;
-  bottom: -.06em;
+  left: .79em;
+  bottom: calc(var(--hoof-inset) - .045em);
 }
 
 .goat-shadow {
   width: .64em;
-  left: .12em;
-  bottom: 0;
+  left: .105em;
+  bottom: -.045em;
 }
 
 /* SVG articulated joints */
@@ -255,7 +219,8 @@
 
 .horse-bubble {
   bottom: calc(100% + 8px);
-  right: -1.18em;
+  left: 155%;
+  translate: -72% 0;
   transform-origin: 68% 100%;
 }
 .horse-bubble::after { right: 28%; }
@@ -361,10 +326,10 @@
   pointer-events: none;
   position: absolute;
   visibility: hidden;
-  left: .84em;
-  bottom: .04em;
-  width: .76em;
-  height: .76em;
+  left: 1.10em;
+  bottom: .10em;
+  width: .64em;
+  height: .64em;
   z-index: 4;
   transform-origin: 50% 50%;
 }
@@ -565,7 +530,7 @@
 }
 
 /* Subtle environment camera shake keeps "202" 100% stationary */
-.stage:has(.year-act[data-phase="impact"]) :is(#night, .sky, .frame) {
+.stage:has(.year-act[data-phase="impact"]) :is(#night, .sky) {
   animation: year-camera-shake 230ms ease-out both;
 }
 
@@ -725,6 +690,17 @@
   margin-top: -4px;
 }
 
+/* Reserve the wrapped controls before their reveal so 202 stays on the same line. */
+.celebration-controls .firework-hint[hidden] {
+  display: block !important;
+  visibility: hidden;
+}
+
+.celebration-actions button[hidden] {
+  display: inline-flex !important;
+  visibility: hidden;
+}
+
 .celebration-actions {
   gap: 12px;
 }
@@ -779,7 +755,7 @@
   box-shadow: 0 0 0 6px #a8f3f226;
 }
 
-.celebrating .celebration #flight-next {
+.celebration #flight-next {
   min-height: 45px;
   padding: .56rem 1.08rem;
   gap: .55rem;
@@ -790,13 +766,13 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
-.celebrating .celebration #flight-next:hover {
+.celebration #flight-next:hover {
   background: rgba(255, 245, 222, .22);
   border-color: rgba(255, 236, 190, .82);
   transform: translateY(-2px);
 }
 
-.celebrating .celebration #celebration-experience {
+.celebration #celebration-experience {
   min-height: 45px;
   padding: .54rem .98rem;
   background: rgba(17, 14, 38, .48);
@@ -804,7 +780,7 @@
   border: 1px solid rgba(224, 210, 255, .20);
   font-weight: 500;
 }
-.celebrating .celebration #celebration-experience:hover {
+.celebration #celebration-experience:hover {
   background: rgba(36, 29, 68, .68);
   color: #fff7e8;
   border-color: rgba(245, 215, 142, .45);
@@ -975,9 +951,9 @@
 @keyframes year-eject-arc {
   0% { transform: translate(0, 0) scale(1, 1); opacity: 1; }
   9% { transform: translate(-.08em, .02em) scale(.78, 1.20); opacity: 1; }
-  24% { transform: translate(-1.05em, -.68em) scale(1.07, .94); opacity: 1; }
-  48% { transform: translate(-17vw, -1.10em) scale(.86); opacity: 1; }
-  74% { transform: translate(-37vw, -1.04em) scale(.64); opacity: 1; }
+  24% { transform: translate(-.58em, -1.15em) scale(1.07, .94); opacity: 1; }
+  48% { transform: translate(-17vw, -1.42em) scale(.86); opacity: 1; }
+  74% { transform: translate(-37vw, -1.25em) scale(.64); opacity: 1; }
   90% { transform: translate(-50vw, -.84em) scale(.46); opacity: .85; }
   100% { transform: translate(-60vw, -.62em) scale(.32); opacity: 0; }
 }
@@ -1010,7 +986,8 @@
 }
 
 @keyframes year-goat-kick-stage {
-  0%, 28% { transform: translateX(calc(var(--goat-standoff) - .13em)); }
+  0% { transform: translateX(calc(var(--goat-standoff) - .10em)); }
+  12%, 28% { transform: translateX(calc(var(--goat-standoff) - .22em)); }
   66% { transform: translateX(-.04em); }
   85% { transform: translateX(.02em); }
   100% { transform: translateX(0); }
@@ -1224,9 +1201,6 @@
 }
 
 @media (min-width: 850px) {
-  .film:has(#stage[data-scene="countdown"] #celebration:not([hidden])) .top {
-    padding: max(22px, env(safe-area-inset-top)) max(40px, env(safe-area-inset-right)) 12px max(40px, env(safe-area-inset-left));
-  }
   #stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set {
     width: 78px;
     height: 52px;
@@ -1241,31 +1215,12 @@
     grid-template-rows: 1.5rem auto auto;
   }
   .year-act {
-    --goat-standoff: .84em;
     min-height: clamp(136px, 34vw, 185px);
   }
   .year-act .year {
     font-size: clamp(3rem, 13.5vw, 4.6rem);
-    transform: translateX(-.18em);
-  }
-  .year-horse,
-  .goat-stage {
-    width: .78em;
-  }
-  .year-horse {
-    left: .60em;
-    bottom: -.05em;
-  }
-  .horse-shadow {
-    left: .69em;
-    width: .56em;
-  }
-  .goat-stage {
-    left: .45em;
-    bottom: -.06em;
   }
   .horse-bubble {
-    right: -.88em;
     bottom: calc(100% + 6px);
   }
   .horse-shock {
@@ -1278,12 +1233,6 @@
   }
   .year-bubble {
     padding: .3rem .58rem;
-  }
-  .year-impact {
-    left: .76em;
-    bottom: .03em;
-    width: .70em;
-    height: .70em;
   }
   .celebration-controls {
     gap: 11px;
@@ -1327,7 +1276,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .year-act *,
-  .stage:has(.year-act[data-phase="impact"]) :is(#night, .sky, .frame),
+  .stage:has(.year-act[data-phase="impact"]) :is(#night, .sky),
   .stage[data-scene="countdown"] :is(.tiny-bob, .tiny-quip) {
     animation: none !important;
   }

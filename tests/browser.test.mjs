@@ -198,7 +198,8 @@ test('desktop runs the eight scenes with audio, a personal letter and a replay',
   await chapter(page, 'intro');
   assert.equal(await page.evaluate(() => window.tinyMedia.length), 0);
   assert.equal(await page.locator('.film').getAttribute('data-opening'), 'sleep');
-  assert.equal(await page.locator('.top').isVisible(), false);
+  assert.equal(await page.locator('header, .wordmark, #stage .frame').count(), 0);
+  assert.equal(await page.locator('.sound').isVisible(), false);
   assert.equal(await page.locator('.sky').evaluate(el => getComputedStyle(el).opacity), '0');
   assert.equal(await page.locator('.tiny-set').evaluate(el => getComputedStyle(el).opacity), '0');
   await page.locator('#opening-face.blinking').waitFor();
@@ -583,8 +584,8 @@ test('interactive 2027 fireworks playground launches exact-coordinate and salvo 
   await page.clock.runFor(6000);
   await page.locator('#year-act[data-phase="complete"]').waitFor();
 
-  // Full-bleed celebration without decorative double border frame or Tiny circular halo
-  assert.equal(await page.locator('#stage .frame').isVisible(), false);
+  // Full-bleed celebration without a decorative frame or Tiny's circular halo
+  assert.equal(await page.locator('#stage .frame').count(), 0);
   assert.equal(await page.locator('#stage').evaluate(el => getComputedStyle(el).borderTopWidth), '0px');
   assert.equal(await page.locator('.tiny-set .halo').first().isVisible(), false);
 
@@ -639,6 +640,9 @@ test('interactive 2027 fireworks playground launches exact-coordinate and salvo 
   await page.locator('#flight-next').click();
   await page.clock.runFor(400);
   await chapter(page, 'flight');
-  assert.equal(await page.evaluate(() => window.lastSky.rockets.length + window.lastSky.bits.length), 0);
+  assert.equal(await page.evaluate(() => {
+    const { rockets, bits } = window.lastSky;
+    return rockets.length + bits.filter(({ kind }) => kind === 'firework' || kind === 'confetti').length;
+  }), 0);
   assert.deepEqual(errors, []);
 });

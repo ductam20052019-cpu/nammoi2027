@@ -126,7 +126,6 @@ function tryAudio(action) {
 
 function syncAudioButton() {
   soundButton.setAttribute('aria-pressed', String(!sound.muted));
-  $('#sound-label').textContent = sound.muted ? 'Âm thanh tắt' : 'Âm thanh bật';
 }
 
 function typeText(elements, lines, localScope, delay, complete, start = 0, stepSize = 2, linePause = delay * 4) {
@@ -559,15 +558,13 @@ function countdown(local) {
       return;
     }
 
+    const hit = sky.pointFor(act.querySelector('.year-impact'));
     act.dataset.phase = 'impact';
     tinyActor.onYearImpact();
     tryAudio(() => sound.cue('year-kick'));
     const slot = act.querySelector('.year-slot');
-    if (slot) {
-      const hit = sky.pointFor(slot);
-      sky.sparks(hit.x + 28, hit.y + 8, 18, 1.35);
-      sky.confettiBurst?.(hit.x + 18, hit.y - 6, 30);
-    }
+    sky.sparks(hit.x, hit.y, 18, 1.35);
+    sky.confettiBurst?.(hit.x, hit.y, 30);
     cycle.after(680, () => {
       act.dataset.phase = 'drop';
       cycle.after(240, () => {

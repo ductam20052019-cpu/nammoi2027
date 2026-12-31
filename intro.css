@@ -1,29 +1,7 @@
 /* Scene 01 uses the original Tiny eye shapes over a fullscreen blackout. */
 html:has(.film[data-opening]) {background:#000}
-.film[data-opening] {
-  position:relative;
-  width:100%;
-  padding:0;
-  background:#000;
-}
-.film[data-opening] #stage {
-  min-height:100vh;
-  min-height:100svh;
-  min-height:100dvh;
-  border:0;
-  border-radius:0;
-  background:#000;
-}
-.film[data-opening] .top {
-  position:absolute;
-  z-index:12;
-  inset:0 0 auto;
-  margin-inline:auto;
-  padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));
-  visibility:hidden;
-  opacity:0;
-}
-.film[data-opening] .frame {visibility:hidden}
+.film[data-opening] #stage {background:#000}
+.film[data-opening]:not([data-opening="reveal"]) .sound {display:none}
 .film[data-opening] :where(.sky,.atmosphere,#night,.tiny-set) {opacity:0}
 .film[data-opening="reveal"] :where(.sky,.atmosphere,#night,.tiny-set) {
   opacity:1;
@@ -32,11 +10,10 @@ html:has(.film[data-opening]) {background:#000}
 .film[data-opening="reveal"] .sky {
   transition:opacity 1.75s cubic-bezier(.32,0,.23,1),transform 1.3s cubic-bezier(.2,.7,.3,1);
 }
-.film[data-opening="reveal"] .top {
-  visibility:visible;
-  opacity:1;
-  transition:opacity .7s ease 1.25s;
+.film[data-opening="reveal"] .sound {
+  animation:opening-sound-in .7s ease 1.25s both;
 }
+@keyframes opening-sound-in {from {opacity:0} to {opacity:1}}
 .film[data-opening] .tiny-set {
   width:min(57vw,36vh,250px);
   width:min(57vw,36dvh,250px);
@@ -194,7 +171,6 @@ html:has(.film[data-opening]) {background:#000}
 }
 
 @media (min-width:850px) {
-  .film[data-opening] .top {padding:18px max(48px,env(safe-area-inset-right)) 12px max(48px,env(safe-area-inset-left))}
   .film[data-opening] .tiny-set {top:52%;left:72%;width:min(36vw,52dvh,430px)}
   #intro-title {top:50%;left:31%;font-size:clamp(3.2rem,6.1vw,6rem)}
 }
@@ -204,5 +180,5 @@ html:has(.film[data-opening]) {background:#000}
   .film[data-opening] .tiny-set {top:54%;left:73%;width:min(33vw,62dvh,235px)}
 }
 @media (prefers-reduced-motion:reduce) {
-  .opening-eye i,.opening-wake span,.opening-embers::after,#intro-title {animation:none}
+  .opening-eye i,.opening-wake span,.opening-embers::after,#intro-title,.film .sound {animation:none}
 }

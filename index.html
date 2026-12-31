@@ -16,28 +16,27 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Tiny cùng ngựa và dê chào năm mới 2027.">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./intro.css">
-  <link rel="stylesheet" href="./year-transition.css?v=8">
+  <link rel="stylesheet" href="./styles.css?v=fullscreen-1">
+  <link rel="stylesheet" href="./intro.css?v=fullscreen-1">
+  <link rel="stylesheet" href="./year-transition.css?v=year-alignment-1">
   <link rel="stylesheet" href="./tiny-character.css?v=2">
   <title>Tiny — Tạm biệt 2026, Chào 2027!</title>
-  <script type="module" src="./script.js?v=2027-playground-2"></script>
+  <script type="module" src="./script.js?v=2027-year-alignment-1"></script>
 </head>
 <body>
   <div class="film" data-opening="sleep">
-    <header class="top">
-      <div class="wordmark"><span class="brand-star" aria-hidden="true">✦</span><span>Tiny<span class="brand-divider"></span><small>CHUYỆN GIAO THỪA</small></span></div>
-      <button class="sound pill" type="button" aria-pressed="true" aria-label="Bật hoặc tắt âm thanh">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 5.8 9H3v6h2.8l4.2 4z"/><path class="waves" d="M14 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path class="muted-mark" d="m15 9 6 6m0-6-6 6"/></svg>
-        <span id="sound-label">Âm thanh bật</span>
-      </button>
-    </header>
+    <button class="sound" type="button" aria-pressed="true" aria-label="Âm thanh">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M11 5 6 9H3v6h3l5 4z"/>
+        <path class="waves" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>
+        <path class="muted-mark" d="m16 9 5 6m0-6-5 6"/>
+      </svg>
+    </button>
 
     <main id="stage" class="stage" data-scene="intro" aria-label="Chuyện giao thừa cùng Tiny">
       <div class="sky" aria-hidden="true"></div>
       <div class="atmosphere" aria-hidden="true"></div>
       <canvas id="night" aria-hidden="true"></canvas>
-      <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
       <div class="tiny-set" data-tiny-state="sleepy" aria-hidden="true">
         <div class="halo"></div><div class="halo halo-outer"></div>
