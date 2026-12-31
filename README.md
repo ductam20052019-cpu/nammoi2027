@@ -36,7 +36,7 @@ Các mục dưới đây có thể chỉnh trong [config.js](./config.js).
 Cảnh giao thừa luôn đếm từ 10 đến 1 và tạm dừng khi tab bị ẩn. Nút xem lại bắt đầu một lượt đếm mới.
 | `colors` | Màu chủ đạo cho giao diện và hạt sáng. |
 
-Đồng hồ ở màn hình mở đầu đếm đến 00:00 ngày 01/01/2027 (UTC+7) theo giờ hệ thống trên thiết bị. Đến giao thừa, đồng hồ đổi thành “Chào mừng năm 2027!” mà không ngắt cảnh đang diễn ra. Tiny chọn lời chào khi bạn đánh thức Tiny. Câu chuyện luôn chạy đủ các cảnh, kể cả phần đếm 10 giây. Liên kết chia sẻ mang theo tên người nhận trong URL. Điều ước được lưu theo trình duyệt và địa chỉ website.
+Trong cảnh giao thừa, đồng hồ bên dưới số đếm của Tiny hiển thị thời gian còn lại đến 00:00 ngày 01/01/2027 (UTC+7) theo giờ hệ thống trên thiết bị. Đến giao thừa, đồng hồ đổi thành “Chào mừng năm 2027!” mà không ngắt phần đếm 10 giây. Cả hai đồng hồ biến mất trước khi ngựa và dê xuất hiện. Liên kết chia sẻ mang theo tên người nhận trong URL. Điều ước được lưu theo trình duyệt và địa chỉ website.
 
 ## Tham chiếu và tài nguyên
 

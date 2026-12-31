@@ -16,6 +16,14 @@ after(async () => { await browser?.close(); });
 async function chapter(page, id) {
   await page.locator(`#stage[data-scene="${id}"] #${id}`).waitFor({ state: 'visible' });
   assert.equal(await page.evaluate(() => document.querySelectorAll('.scene:not([hidden])').length), 1);
+  if (id !== 'countdown') {
+    assert.equal(await page.locator('#countdown-clock:visible, #new-year-clock:visible').count(), 0);
+  }
+  if (id === 'intro') {
+    assert.equal(await page.locator('#intro').innerText(), 'Chạm nhẹ để đánh thức Tiny...');
+    assert.equal(await page.locator('#intro .opening-eye:visible').count(), 2);
+    assert.equal(await page.locator('#stage').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(0, 0, 0)');
+  }
 }
 
 async function noOverflow(page) {
@@ -97,6 +105,7 @@ for (const [layout, options] of [
       assert.ok(await page.locator('#letter-next').isVisible());
     }
 
+    await chapter(page, 'intro');
     await wakeTiny(page, touch);
     await chargeByKeyboard(page);
     await activate('#farewell');
@@ -193,22 +202,29 @@ for (const [layout, options] of [
   });
 }
 
-test('Vietnam midnight updates only the opening clock during dialogue', async t => {
+test('Vietnam midnight updates only the live clock during the ten-second countdown', async t => {
   const page = await browser.newPage({ timezoneId: 'America/Los_Angeles', reducedMotion: 'reduce' });
   t.after(() => page.close());
   const midnight = Date.parse('2027-01-01T00:00:00+07:00');
-  await page.clock.install({ time: new Date(midnight - 10_000) });
-  await page.clock.pauseAt(new Date(midnight - 1500));
+  await page.clock.install({ time: new Date(midnight - 60_000) });
   await page.goto(url);
+  await chapter(page, 'intro');
+  await wakeTiny(page);
+  await chargeByKeyboard(page);
+  await chapter(page, 'memories');
+  await page.clock.pauseAt(new Date(midnight - 1500));
+  await page.locator('#farewell').click();
+  await page.clock.runFor(0);
+  await chapter(page, 'countdown');
   const time = page.locator('#new-year-time');
   const welcome = page.locator('#new-year-welcome');
+  const digit = page.locator('#countdown-clock b');
+  assert.equal(await digit.innerText(), '10');
   assert.equal(await time.innerText(), '00:00:02');
   await page.clock.runFor(500);
   assert.equal(await time.innerText(), '00:00:01');
-  await page.locator('#wake-tiny').click();
-  const lines = page.locator('#greeting > div');
-  assert.deepEqual(await lines.allTextContents(), config.dialogue);
   await page.clock.runFor(999);
+  assert.equal(await digit.innerText(), '9');
   assert.equal(await time.innerText(), '00:00:01');
   assert.equal(await welcome.isVisible(), false);
   await page.clock.runFor(1);
@@ -216,11 +232,13 @@ test('Vietnam midnight updates only the opening clock during dialogue', async t 
   assert.equal(await time.textContent(), '');
   assert.equal(await welcome.innerText(), 'Chào mừng năm 2027!');
   assert.ok(await welcome.isVisible());
-  await chapter(page, 'intro');
-  assert.equal(await page.locator('.film').getAttribute('data-opening'), 'dialogue');
-  assert.deepEqual(await lines.allTextContents(), config.dialogue);
-  await page.clock.runFor(4000);
-  await chapter(page, 'charge');
+  assert.equal(await digit.innerText(), '9');
+  await page.clock.runFor(8499);
+  assert.equal(await digit.innerText(), '1');
+  assert.ok(await digit.isVisible());
+  await page.clock.runFor(1);
+  assert.equal(await page.locator('#clock-view').isVisible(), false);
+  assert.ok(await page.locator('#celebration').isVisible());
 });
 
 async function verifyOpeningHandoff(page, touch = false) {
@@ -480,6 +498,7 @@ test('compact touch layout, post-midnight entry, HTML-safe recipient and unavail
   address.searchParams.set('to', recipient);
   await page.clock.install({ time: new Date('2027-01-01T02:05:00.000Z') });
   await page.goto(address.href);
+  await chapter(page, 'intro');
   await noOverflow(page);
   await wakeTiny(page, true);
   await chapter(page, 'charge');
@@ -489,6 +508,7 @@ test('compact touch layout, post-midnight entry, HTML-safe recipient and unavail
   await noOverflow(page);
   await page.locator('#farewell').tap();
   await chapter(page, 'countdown');
+  assert.ok(await page.locator('#new-year-welcome').isVisible());
   await page.clock.runFor(10_000);
   await page.locator('#new-year').waitFor();
   await noOverflow(page);
@@ -517,6 +537,8 @@ test('compact touch layout, post-midnight entry, HTML-safe recipient and unavail
     url: shareUrl,
   });
   await noOverflow(page);
+  await page.locator('#replay').tap();
+  await chapter(page, 'intro');
 });
 
 test('visitors can copy the share link manually when native sharing and clipboard are unavailable', async t => {

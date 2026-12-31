@@ -220,7 +220,7 @@ function setOpeningPhase(phase) {
 
 const newYearAt = Date.parse('2027-01-01T00:00:00+07:00');
 
-// Only the opening display follows wall time. It never advances the story.
+// This display follows wall time without advancing the story.
 function showNewYearClock(local) {
   const label = $('#new-year-label');
   const time = $('#new-year-time');
@@ -255,7 +255,6 @@ function intro(local) {
   const wake = $('#wake-tiny');
   const title = $('#intro-title');
   const spoken = $('#greeting-accessible');
-  showNewYearClock(local);
   const pendingWake = Boolean(wake.dataset.pending);
   delete wake.dataset.pending;
   let lastInput = -Infinity;
@@ -509,6 +508,7 @@ function countdown(local) {
   ];
   let trickIndex = 0, goatQuipIndex = 0, goatTrickTimer = 0, goatQuipTimer = 0;
   let seconds, remaining, startedAt, timer;
+  let liveClock;
   let cycle;
 
   async function mountSprite(actor, file) {
@@ -547,6 +547,7 @@ function countdown(local) {
   }
 
   function beginYear() {
+    liveClock.stop();
     scene.dataset.countdownState = 'YEAR_TRANSITION';
     clockView.hidden = true;
     number.textContent = '';
@@ -680,6 +681,8 @@ function countdown(local) {
     again.hidden = again.disabled = true;
     celebration.hidden = true;
     clockView.hidden = false;
+    liveClock = new SceneScope();
+    showNewYearClock(liveClock);
     seconds = countdownSeconds;
     remaining = secondMs;
     displaySecond();
@@ -762,6 +765,7 @@ function countdown(local) {
   });
   local.signal.addEventListener('abort', () => {
     pauseSecond();
+    liveClock.stop();
     clearTimeout(goatTrickTimer);
     clearTimeout(goatQuipTimer);
     stage.classList.remove('fireworks-playground');
