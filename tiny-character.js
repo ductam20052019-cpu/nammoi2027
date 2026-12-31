@@ -1,3 +1,5 @@
+import { measureSpace, obstacles, placeBubble } from './tiny-space.js?v=companion-1';
+
 const STATES = new Set([
   'idle', 'curious', 'sleepy', 'surprised', 'happy', 'annoyed', 'excited', 'sad', 'dancing',
 ]);
@@ -7,6 +9,11 @@ const TAP_QUIPS = [
   'Ơi, mình nghe nè!',
   '2027 rồi mà bạn vẫn nghịch!',
   'Chọt nhẹ thôi nha!',
+];
+
+const CHASE_QUIPS = [
+  'Ê ê, mình có làm gì đâu!', 'Đừng chọt mình nữa mà!',
+  'Bạn nghịch quá đó nha!', 'Bắt được mình đi!',
 ];
 
 const LOVE_QUIPS = [
@@ -40,21 +47,20 @@ const BUDGET_QUIP = 'Từ từ, hết ngân sách pháo hoa rồi!';
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export class TinyCharacter {
-  constructor({ root, stage, film, motion, onSound }) {
+  constructor({ root, stage, motion, onSound }) {
     this.root = root;
     this.bob = root.querySelector('.tiny-bob');
     this.body = root.querySelector('.tiny');
     this.fxLayer = root.querySelector('.tiny-fx');
     this.bubble = root.querySelector('.tiny-speech');
     this.stage = stage;
-    this.film = film;
     this.motion = motion;
     this.onSound = onSound;
 
     this.scene = 'intro';
     this.baseState = 'sleepy';
     this.state = 'sleepy';
-    this.inactivityMs = 15_000;
+    this.resize = new ResizeObserver(() => this.layout());
 
     this.blinkTimer = 0;
     this.blinkResetTimer = 0;
@@ -71,7 +77,6 @@ export class TinyCharacter {
 
     this.pointer = null;
     this.lastPointerMove = -Infinity;
-    this.lastInteractionAt = 0;
     this.lastBubbleAt = -Infinity;
     this.lastQuip = '';
     this.fireworkInteractions = 0;
@@ -92,9 +97,96 @@ export class TinyCharacter {
   }
 
   isInteractiveScene() {
-    if (!this.root || document.hidden) return false;
-    if (this.scene === 'intro' && this.film?.dataset.opening !== 'reveal') return false;
-    return true;
+    if (document.hidden || !this.space || this.stage.classList.contains('departing')) return false;
+    if (this.scene === 'countdown') return this.freePlay;
+    return !this.lanternFrame && !this.stage.classList.contains('dissolving') &&
+      !document.querySelector('#letter.current .letter-stack:not([data-letter-phase="closed"],[data-letter-phase="open"])');
+  }
+
+  get freePlay() {
+    return this.scene === 'final' || (this.scene === 'countdown' && this.phase === 'CELEBRATION');
+  }
+
+  layout() {
+    if (document.hidden || this.scene === 'intro' || this.phase === 'YEAR_TRANSITION') return;
+    const space = measureSpace(this.stage, this.scene, this.elements, this.preferredSize);
+    const previous = this.space;
+    this.space = space;
+    this.root.toggleAttribute('data-tucked', !space);
+    if (!space) {
+      this.cancelLongPress();
+      this.stopTravel();
+      this.hideBubble();
+      return;
+    }
+    this.root.dataset.docked = '';
+    this.root.style.setProperty('--size', space.size + 'px');
+    if (previous && ['minX', 'minY', 'maxX', 'maxY', 'size'].every(k => previous[k] === space[k])) return;
+    this.stopTravel();
+    this.hideBubble();
+    if (previous && this.freePlay && previous.size === space.size) this.place(this.x, this.y);
+    else this.place(space.homeX, space.homeY);
+    if (!previous && this.scene === 'memories') {
+      this.lookAtElement(document.querySelector('#memories-title'));
+      this.travel(this.x - space.size, this.x, 'walking');
+    }
+    if (!previous && this.scene === 'letter') {
+      this.lookAtElement(document.querySelector('#opening-envelope'));
+      this.travel(space.maxX, Math.max(space.minX, this.x - space.size * .45), 'walking');
+    }
+  }
+
+  place(x, y) {
+    const { minX, maxX, minY, maxY } = this.space;
+    this.x = clamp(x, minX, maxX);
+    this.y = clamp(y, minY, maxY);
+    this.root.style.translate = `${this.x}px ${this.y}px`;
+  }
+
+  stopTravel() {
+    if (this.travelAnimation) {
+      const x = this.root.getBoundingClientRect().left - this.stage.getBoundingClientRect().left;
+      this.travelAnimation.onfinish = null;
+      this.travelAnimation.cancel();
+      this.travelAnimation = null;
+      if (this.space) this.place(x, this.y);
+    }
+    delete this.root.dataset.travel;
+  }
+
+  travel(from, to, gait, onFinish) {
+    if (!this.space || this.motion.matches || document.hidden || this.activePress) return;
+    const { minX, maxX } = this.space;
+    from = clamp(from, minX, maxX);
+    to = clamp(to, minX, maxX);
+    if (Math.abs(to - from) < 8) return;
+    this.stopTravel();
+    this.clearAction();
+    this.hideBubble();
+    this.place(to, this.y);
+    this.root.dataset.travel = gait;
+    this.root.style.setProperty('--direction', Math.sign(to - from));
+    const duration = gait === 'running' ? clamp(450 + Math.abs(to - from) * .7, 550, 1050) : 1050;
+    this.travelAnimation = this.root.animate([
+      { transform: `translateX(${from - to}px)` },
+      { transform: `translateX(${from - to}px)`, offset: .1 }, { transform: 'translateX(0)' },
+    ], { duration, easing: 'cubic-bezier(.42,0,.22,1)' });
+    this.travelAnimation.onfinish = () => {
+      this.travelAnimation = null;
+      delete this.root.dataset.travel;
+      if (gait === 'running') this.triggerAction('act-land', 360);
+      onFinish?.();
+    };
+  }
+
+  scamper(tease = false) {
+    if (!this.space || this.travelAnimation || this.activePress) return;
+    const { minX, maxX, size } = this.space;
+    const edge = this.x < (minX + maxX) / 2 ? maxX : minX;
+    const distance = Math.min(Math.abs(edge - this.x), size * (1.3 + Math.random()));
+    this.travel(this.x, this.x + Math.sign(edge - this.x) * distance, 'running', () => {
+      if (tease) this.say(this.pickQuip(CHASE_QUIPS), 2100, true);
+    });
   }
 
   isPointOnTiny(clientX, clientY) {
@@ -121,6 +213,15 @@ export class TinyCharacter {
 
   bindEvents() {
     const { signal } = this.controller;
+    const fit = () => this.layout();
+    for (const target of [window, window.visualViewport]) {
+      target?.addEventListener('resize', fit, { passive: true, signal });
+      target?.addEventListener('scroll', fit, { passive: true, signal });
+    }
+    this.motion.addEventListener('change', () => {
+      this.pauseTimers();
+      if (!document.hidden) this.resumeTimers();
+    }, { signal });
 
     this.stage.addEventListener('pointermove', event => {
       if (document.hidden) return;
@@ -131,30 +232,45 @@ export class TinyCharacter {
       }
       if (this.activePress && event.pointerId === this.activePress.id) {
         const dist = Math.hypot(event.clientX - this.activePress.x, event.clientY - this.activePress.y);
-        if (dist > 20) this.cancelLongPress();
+        if (dist > 8 && this.freePlay && this.space) {
+          const press = this.activePress;
+          if (!press.dragging) {
+            press.dragging = true;
+            clearTimeout(this.longPressTimer);
+            this.tapTimes = [];
+            this.clearAction();
+            this.hideBubble();
+            this.clearParticles();
+            this.setMood('idle');
+            this.root.dataset.travel = 'dragging';
+          }
+          this.place(press.left + event.clientX - press.x, press.top + event.clientY - press.y);
+        } else if (dist > 20) this.cancelLongPress();
       }
-      this.noteActivity(false);
+      this.noteActivity();
       this.trackPointer(event.clientX, event.clientY);
     }, { passive: true, signal });
 
     this.stage.addEventListener('pointerdown', event => {
-      if (document.hidden) return;
+      if (document.hidden || !event.isPrimary || this.activePress) return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
-      const wasSleeping = this.state === 'sleepy' && this.baseState !== 'sleepy';
+      const wasSleeping = Boolean(this.zzzTimer);
       const overControl = this.isBlockedTarget(event.target);
       const hitTiny = !overControl && this.isPointOnTiny(event.clientX, event.clientY);
 
       if (!hitTiny) {
         if (wasSleeping) this.wakeFromInactivity(false);
-        else this.noteActivity(false);
+        else this.noteActivity();
         this.trackPointer(event.clientX, event.clientY);
         return;
       }
 
       this.trackPointer(event.clientX, event.clientY);
-      this.cancelLongPress();
+      this.stopTravel();
+      if (this.freePlay) this.body.setPointerCapture(event.pointerId);
       this.activePress = {
         id: event.pointerId,
+        left: this.x, top: this.y,
         x: event.clientX,
         y: event.clientY,
         wasSleeping,
@@ -173,7 +289,14 @@ export class TinyCharacter {
       if (!this.activePress || event.pointerId !== this.activePress.id) return;
       const press = this.activePress;
       this.cancelLongPress();
-      if (event.type === 'pointercancel') return;
+      if (press.dragging) {
+        this.suppressNextClick = true;
+        this.triggerAction('act-land', 360);
+        this.setTemporaryState('happy', 950);
+        this.resetInactivity();
+        return;
+      }
+      if (event.type !== 'pointerup') return;
       const dist = Math.hypot(event.clientX - press.x, event.clientY - press.y);
       if (!press.longFired && dist <= 24) {
         this.suppressNextClick = true;
@@ -183,6 +306,9 @@ export class TinyCharacter {
 
     this.stage.addEventListener('pointerup', finishPress, { passive: true, signal });
     this.stage.addEventListener('pointercancel', finishPress, { passive: true, signal });
+    this.stage.addEventListener('lostpointercapture', event => {
+      if (event.target === this.body) finishPress(event);
+    }, { signal });
 
     this.stage.addEventListener('contextmenu', event => {
       if (this.activePress || (!this.isBlockedTarget(event.target) && this.isPointOnTiny(event.clientX, event.clientY))) {
@@ -200,7 +326,7 @@ export class TinyCharacter {
     }, { capture: true, signal });
 
     document.addEventListener('keydown', () => {
-      if (!document.hidden) this.noteActivity(false);
+      if (!document.hidden) this.noteActivity();
     }, { passive: true, signal });
 
     document.addEventListener('visibilitychange', () => {
@@ -215,12 +341,23 @@ export class TinyCharacter {
   cancelLongPress() {
     clearTimeout(this.longPressTimer);
     this.longPressTimer = 0;
+    if (this.activePress?.dragging) delete this.root.dataset.travel;
+    if (this.activePress && this.body.hasPointerCapture(this.activePress.id)) {
+      this.body.releasePointerCapture(this.activePress.id);
+    }
     this.activePress = null;
     this.stage.classList.remove('tiny-pressing');
   }
 
   pauseTimers() {
+    this.root.toggleAttribute('data-paused', document.hidden);
     this.cancelLongPress();
+    this.stopTravel();
+    this.clearAction();
+    this.hideBubble();
+    this.clearParticles();
+    this.body.classList.remove('is-blinking');
+    clearTimeout(this.stateRevertTimer);
     clearTimeout(this.blinkTimer);
     clearTimeout(this.blinkResetTimer);
     clearTimeout(this.doubleBlinkTimer);
@@ -235,32 +372,31 @@ export class TinyCharacter {
   }
 
   resumeTimers() {
+    this.root.removeAttribute('data-paused');
+    this.layout();
+    this.applyState(this.baseState);
     this.scheduleBlink();
     this.scheduleIdleBehavior();
-    if (this.state === 'sleepy') this.startZzzLoop();
-    else this.resetInactivity();
+    this.resetInactivity();
   }
 
-  noteActivity(fromDirectTap = false) {
-    if (!fromDirectTap && this.state === 'sleepy' && this.baseState !== 'sleepy') {
-      this.wakeFromInactivity(false);
-      return;
-    }
+  noteActivity() {
+    if (this.zzzTimer) return;
     this.resetInactivity();
   }
 
   resetInactivity() {
     clearTimeout(this.inactivityTimer);
     if (document.hidden || this.motion.matches) return;
-    if (this.scene === 'intro' && this.film?.dataset.opening !== 'reveal') return;
+    if (!this.freePlay && this.scene !== 'charge') return;
     this.inactivityTimer = setTimeout(() => {
       if (document.hidden || !this.isInteractiveScene()) return;
-      if (performance.now() < this.scriptedLockUntil) {
+      if (this.activePress || this.travelAnimation || performance.now() < this.scriptedLockUntil) {
         this.resetInactivity();
         return;
       }
       this.enterSleepyInactivity();
-    }, this.inactivityMs);
+    }, 15000 + Math.random() * (this.scene === 'charge' ? 850 : 4500));
   }
 
   enterSleepyInactivity() {
@@ -274,18 +410,19 @@ export class TinyCharacter {
     clearInterval(this.zzzTimer);
     this.zzzTimer = 0;
     if (this.motion.matches || document.hidden || !this.isInteractiveScene()) return;
-    this.spawnParticles('zzz', 1);
+    this.spawnParticles('zzz', 3);
     this.zzzTimer = setInterval(() => {
       if (this.state !== 'sleepy' || document.hidden || !this.isInteractiveScene()) {
         clearInterval(this.zzzTimer);
         this.zzzTimer = 0;
         return;
       }
-      this.spawnParticles('zzz', 1);
+      this.spawnParticles('zzz', 3);
     }, 1850);
   }
 
   stopZzzLoop() {
+    if (this.zzzTimer) this.fxLayer.querySelectorAll('.is-zzz').forEach(z => z.remove());
     clearInterval(this.zzzTimer);
     this.zzzTimer = 0;
   }
@@ -311,7 +448,6 @@ export class TinyCharacter {
 
     if (wokeFromSleep) {
       this.tapTimes = [now];
-      this.lastInteractionAt = now;
       this.wakeFromInactivity(true);
       return;
     }
@@ -324,13 +460,12 @@ export class TinyCharacter {
     } else {
       this.tapTimes.push(now);
     }
-    this.lastInteractionAt = now;
     const count = this.tapTimes.length;
 
     if (count === 1 || (count === 2 && now - prevTap > 600)) {
       if (count === 2) this.tapTimes = [now];
       this.triggerAction('act-bounce', 540);
-      this.setTemporaryState('surprised', 1250);
+      this.setTemporaryState('surprised', 350, 'happy');
       this.spawnParticles('spark', 2);
       this.say(this.pickQuip(TAP_QUIPS), 1950, true);
       this.sound('tiny-boop');
@@ -346,7 +481,15 @@ export class TinyCharacter {
       return;
     }
 
-    // Progressive cute annoyance on repeated taps (3, 4, 5), then sweet forgiveness + cooldown
+    if ((this.freePlay || ['memories', 'letter', 'wishes'].includes(this.scene)) &&
+        !this.motion.matches && this.space.maxX - this.space.minX > 32) {
+      this.tapTimes = [];
+      this.setTemporaryState('excited', 1250);
+      this.scamper(true);
+      this.sound('tiny-boop');
+      return;
+    }
+    // Preserve the escalating reactions in story scenes with limited space.
     const stepIndex = count - 3;
     if (stepIndex < ANNOYED_STEPS.length) {
       this.root.dataset.annoyLevel = String(stepIndex + 1);
@@ -359,6 +502,7 @@ export class TinyCharacter {
       delete this.root.dataset.annoyLevel;
       this.tapTimes = [];
       this.annoyedCooldownUntil = now + 1350;
+      if (this.scene === 'charge') this.scamper();
       this.triggerAction('act-joy', 700);
       this.setTemporaryState('happy', 2200);
       this.spawnParticles('heart', 3);
@@ -368,10 +512,8 @@ export class TinyCharacter {
   }
 
   handleLongPress() {
-    const now = performance.now();
     this.stopZzzLoop();
     this.resetInactivity();
-    this.lastInteractionAt = now;
     this.tapTimes = [];
 
     this.triggerAction('act-shake', 760);
@@ -390,10 +532,7 @@ export class TinyCharacter {
 
   say(text, durationMs = 2000, force = false) {
     if (!this.bubble || !text) return;
-    const yearPhase = document.getElementById('year-act')?.dataset.phase;
-    if (this.scene === 'countdown') {
-      if (yearPhase === 'ready' || (['impact', 'drop'].includes(yearPhase) && text !== 'Ủa alo???')) return;
-    }
+    if (!this.space || (this.scene === 'countdown' && !this.freePlay)) return;
     const now = performance.now();
     if (!force && now - this.lastBubbleAt < 420) return;
     this.lastBubbleAt = now;
@@ -401,6 +540,7 @@ export class TinyCharacter {
     clearTimeout(this.bubbleTimer);
     this.bubble.textContent = text;
     this.bubble.classList.remove('is-visible');
+    if (!placeBubble(this.space, this.bubble, this.x, this.y)) return;
     if (!this.motion.matches) void this.bubble.offsetWidth;
     this.bubble.classList.add('is-visible');
 
@@ -422,11 +562,12 @@ export class TinyCharacter {
     this.root.dataset.tinyState = valid;
   }
 
-  setTemporaryState(nextState, holdMs = 1500) {
+  setTemporaryState(nextState, holdMs = 1500, followUp) {
     clearTimeout(this.stateRevertTimer);
     this.applyState(nextState);
     this.stateRevertTimer = setTimeout(() => {
-      this.applyState(this.baseState);
+      if (followUp) this.setTemporaryState(followUp, 950);
+      else this.applyState(this.baseState);
     }, holdMs);
   }
 
@@ -442,33 +583,59 @@ export class TinyCharacter {
   }
 
   setScene(sceneName, initialMood = 'idle') {
+    this.pauseTimers();
+    this.resize.disconnect();
     this.scene = sceneName;
+    this.phase = null;
+    this.space = null;
+    this.root.removeAttribute('data-docked');
+    this.root.removeAttribute('data-tucked');
+    this.root.toggleAttribute('data-play', this.freePlay);
+    this.root.style.removeProperty('translate');
     this.tapTimes = [];
     this.scriptedLockUntil = 0;
-    this.clearAction();
-    this.cancelLongPress();
-    cancelAnimationFrame(this.lanternFrame);
-    this.lanternFrame = 0;
-    this.hideBubble();
-    this.clearParticles();
+    this.suppressNextClick = false;
+    this.annoyedCooldownUntil = 0;
+    this.lastPointerMove = this.lastBubbleAt = this.lastFireworkQuipAt = this.lastFireworkBounceAt = -Infinity;
+    this.fireworkInteractions = 0;
     this.resetGaze();
     this.root.style.removeProperty('--charge-boost');
     this.stage.classList.remove('tiny-hover');
     this.setMood(initialMood);
+    if (sceneName === 'intro') return;
+    this.elements = obstacles(sceneName);
+    this.resize.observe(this.stage);
+    for (const element of this.elements) this.resize.observe(element);
+    this.scheduleBlink();
+    this.scheduleIdleBehavior();
     this.resetInactivity();
 
-    if (sceneName === 'final' && !this.motion.matches) {
+    if (sceneName === 'final') {
+      this.baseState = 'idle';
+      this.setTemporaryState('dancing', 2000);
       this.triggerAction('act-wave', 1150);
       this.spawnParticles('heart', 3);
     }
   }
 
-  setChargeProgress(energy) {
+  get preferredSize() {
+    if (this.scene === 'final') return Math.min(innerWidth * .54, innerHeight * .29, 282);
+    if (this.scene === 'charge') return innerWidth >= 850 ? Math.min(innerWidth * .41, 455) : Math.min(innerWidth * .58, innerHeight * .27, 248);
+    return innerWidth >= 850 ? 155 : 92;
+  }
+
+  setChargeProgress(energy, tap) {
     if (this.scene !== 'charge') return;
+    if (this.travelAnimation) this.stopTravel();
+    if (tap && this.space && this.x !== this.space.homeX) {
+      this.hideBubble();
+      this.place(this.space.homeX, this.space.homeY);
+    }
     const ratio = clamp(energy / 100, 0, 1);
     this.root.style.setProperty('--charge-boost', ratio.toFixed(2));
     this.resetInactivity();
     if (energy >= 100) return;
+    if (tap) this.triggerAction('act-nod', 320);
     if (energy >= 45 && this.baseState !== 'excited') {
       this.setMood('excited');
     } else if (energy > 0 && energy < 45 && this.baseState === 'sleepy') {
@@ -486,6 +653,16 @@ export class TinyCharacter {
     });
   }
 
+  onCountdownState(phase) {
+    this.phase = phase;
+    this.root.toggleAttribute('data-play', this.freePlay);
+    this.space = null;
+    this.root.removeAttribute('data-docked');
+    this.root.removeAttribute('data-tucked');
+    this.root.style.removeProperty('translate');
+    this.resetInactivity();
+  }
+
   onCountdownTick(seconds, clockEl) {
     if (this.scene !== 'countdown') return;
     this.resetInactivity();
@@ -493,8 +670,9 @@ export class TinyCharacter {
     if (seconds <= 5) {
       if (this.baseState !== 'excited') this.setMood('excited');
       this.triggerAction('act-nervous', 420);
-    } else if (seconds <= 10 && this.baseState !== 'curious') {
-      this.setMood('curious');
+    } else {
+      if (this.baseState !== 'curious') this.setMood('curious');
+      this.triggerAction('act-nod', 320);
     }
   }
 
@@ -518,17 +696,18 @@ export class TinyCharacter {
 
   onFireworksCelebration() {
     this.fireworkInteractions = 0;
-    this.setMood('dancing', {
+    this.setMood('idle', {
       action: 'act-joy',
       actionMs: 820,
       particles: 'spark',
       particleCount: 4,
       lockMs: 2500,
     });
+    this.setTemporaryState('dancing', 2450);
   }
 
   onInteractiveFirework(clientX, clientY, salvo = false) {
-    if (this.scene !== 'countdown') return;
+    if (!this.freePlay || this.activePress) return;
     this.stopZzzLoop();
     this.resetInactivity();
     this.fireworkInteractions += salvo ? 2 : 1;
@@ -538,12 +717,14 @@ export class TinyCharacter {
     }
 
     const now = performance.now();
-    if (now - this.lastFireworkBounceAt > 520) {
+    if (salvo || now - this.lastFireworkBounceAt > 520) {
+      if (salvo) this.stopTravel();
       this.lastFireworkBounceAt = now;
       this.setTemporaryState(salvo ? 'dancing' : 'happy', 1750);
       this.triggerAction(salvo ? 'act-joy' : 'act-bounce', salvo ? 700 : 520);
       this.spawnParticles(Math.random() < 0.45 ? 'heart' : 'spark', salvo ? 3 : 2);
     }
+    if (!salvo && this.fireworkInteractions % 4 === 0) this.scamper();
 
     // Occasionally show playful non-repetitive dialogue without cluttering the sky
     const shouldSpeak =
@@ -560,18 +741,35 @@ export class TinyCharacter {
     }
   }
 
+  presentLetter() {
+    this.stopTravel();
+    this.hideBubble();
+    this.setMood('curious', { action: 'act-present', actionMs: 570 });
+    this.lookAtElement(document.querySelector('#opening-envelope'));
+  }
+
+  peekAtLetter(insert) {
+    this.lookAtElement(insert);
+    this.triggerAction('act-peek', 610);
+  }
+
   onLetterOpened() {
     if (this.scene !== 'letter') return;
-    this.setMood('happy', {
+    this.layout();
+    this.resetGaze();
+    this.setMood('idle', {
       action: 'act-joy',
       actionMs: 700,
       particles: 'heart',
       particleCount: 4,
     });
+    this.setTemporaryState('happy', 1800);
   }
 
   watchLantern(orbitEl) {
     if (this.scene !== 'wishes') return;
+    this.stopTravel();
+    this.hideBubble();
     this.setMood('excited', {
       action: 'act-bounce',
       actionMs: 560,
@@ -579,10 +777,14 @@ export class TinyCharacter {
       particleCount: 3,
       lockMs: 2400,
     });
-    if (this.motion.matches || !orbitEl || !this.body) return;
+    if (this.motion.matches || !orbitEl || !this.body) {
+      this.setMood('happy');
+      return;
+    }
 
     cancelAnimationFrame(this.lanternFrame);
     const start = performance.now();
+    this.baseState = 'happy';
     const orbitRect = orbitEl.getBoundingClientRect();
     const follow = now => {
       const progress = clamp((now - start) / 2200, 0, 1);
@@ -608,7 +810,7 @@ export class TinyCharacter {
 
   trackPointer(clientX, clientY) {
     if (document.hidden || this.motion.matches || !this.isInteractiveScene()) return;
-    if (this.lanternFrame) return;
+    if (this.lanternFrame || this.zzzTimer || this.travelAnimation) return;
     this.lastPointerMove = performance.now();
     this.pointer = { x: clientX, y: clientY };
     if (this.gazeFrame) return;
@@ -629,7 +831,7 @@ export class TinyCharacter {
     const maxY = width * 0.036;
     const eyeX = clamp(dx / 17, -maxX, maxX);
     const eyeY = clamp(dy / 21, -maxY, maxY);
-    const tilt = clamp(dx / 95, -3.5, 3.5);
+    const tilt = this.activePress?.dragging ? 0 : clamp(dx / 95, -3.5, 3.5);
     this.body.style.setProperty('--eye-x', `${eyeX.toFixed(2)}px`);
     this.body.style.setProperty('--eye-y', `${eyeY.toFixed(2)}px`);
     this.body.style.setProperty('--look-tilt', `${tilt.toFixed(2)}deg`);
@@ -645,19 +847,17 @@ export class TinyCharacter {
 
   clearAction() {
     clearTimeout(this.actionTimer);
-    this.bob?.classList.remove(
-      'act-bounce', 'act-joy', 'act-jump', 'act-shake', 'act-huff', 'act-stomp', 'act-nervous', 'act-shock', 'act-wave'
-    );
+    if (this.action) this.bob.classList.remove(this.action);
+    this.action = null;
   }
 
   triggerAction(className, durationMs = 600) {
-    if (!this.bob || this.motion.matches) return;
+    if (!this.bob || this.motion.matches || document.hidden || this.root.dataset.travel) return;
     this.clearAction();
     void this.bob.offsetWidth;
     this.bob.classList.add(className);
-    this.actionTimer = setTimeout(() => {
-      this.bob.classList.remove(className);
-    }, durationMs);
+    this.action = className;
+    this.actionTimer = setTimeout(() => this.clearAction(), durationMs);
   }
 
   blinkOnce(doubleBlink = false) {
@@ -696,13 +896,19 @@ export class TinyCharacter {
     this.idleBehaviorTimer = setTimeout(() => {
       if (
         this.isInteractiveScene() &&
+        !this.activePress && !this.travelAnimation &&
         !this.lanternFrame &&
         performance.now() - this.lastPointerMove > 2800 &&
         performance.now() >= this.scriptedLockUntil &&
         (this.state === 'idle' || this.state === 'curious')
       ) {
         const roll = Math.random();
-        if (roll < 0.42 && this.state === 'idle') {
+        if (roll < .18 && this.freePlay) {
+          this.setTemporaryState('dancing', 1300);
+          this.triggerAction('act-joy', 720);
+        } else if (roll < .42) {
+          this.lookAtElement(this.stage.querySelector('.current :is(button:not([hidden]):not(:disabled), textarea)'));
+        } else if (roll < 0.62 && this.state === 'idle') {
           // Occasional curious head-tilt & asymmetrical glance
           this.setTemporaryState('curious', 1650);
           const { width } = this.body.getBoundingClientRect();
@@ -771,9 +977,7 @@ export class TinyCharacter {
 
   destroy() {
     this.pauseTimers();
-    clearTimeout(this.stateRevertTimer);
-    clearTimeout(this.actionTimer);
-    clearTimeout(this.bubbleTimer);
+    this.resize.disconnect();
     this.controller.abort();
   }
 }

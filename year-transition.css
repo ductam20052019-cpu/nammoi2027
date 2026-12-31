@@ -1,5 +1,5 @@
-/* Simplify Tiny in celebration: remove circular halo rings & 3D shell clash, show compact animated visor eyes + bubble */
-#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set {
+/* Leave the stage to the animals until the interactive celebration. */
+#stage[data-scene="countdown"]:has([data-countdown-state="YEAR_TRANSITION"]) .tiny-set {
   width: 68px;
   height: 46px;
   aspect-ratio: auto;
@@ -7,22 +7,23 @@
   bottom: max(16px, env(safe-area-inset-bottom));
   opacity: .92;
 }
-#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set :is(.halo, .halo-outer, .constellation, .tiny-shadow) {
+#stage[data-scene="countdown"]:has([data-countdown-state="YEAR_TRANSITION"]) .tiny-set :is(.halo, .halo-outer, .constellation, .tiny-shadow) {
   display: none;
 }
-#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set .robot-shell {
+#stage[data-scene="countdown"]:has([data-countdown-state="YEAR_TRANSITION"]) .tiny-set .robot-shell {
   opacity: 0;
 }
-#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set .tiny-bob {
+#stage[data-scene="countdown"]:has([data-countdown-state="YEAR_TRANSITION"]) .tiny-set .tiny-bob {
   inset: 0;
 }
-#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set .tiny {
+#stage[data-scene="countdown"]:has([data-countdown-state="YEAR_TRANSITION"]) .tiny-set .tiny {
+  transform: none;
   inset: 0;
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
 }
-#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set .tiny-face {
+#stage[data-scene="countdown"]:has([data-countdown-state="YEAR_TRANSITION"]) .tiny-set .tiny-face {
   inset: 0;
   border-radius: 999px;
   background: rgba(11, 13, 33, .74);
@@ -31,7 +32,7 @@
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
-#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set :is(.tiny-speech, .tiny-quip) {
+#stage[data-scene="countdown"]:has([data-countdown-state="YEAR_TRANSITION"]) .tiny-set :is(.tiny-speech, .tiny-quip) {
   bottom: calc(100% + 10px);
   right: 0;
 }
@@ -1201,7 +1202,7 @@
 }
 
 @media (min-width: 850px) {
-  #stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set {
+  #stage[data-scene="countdown"]:has([data-countdown-state="YEAR_TRANSITION"]) .tiny-set {
     width: 78px;
     height: 52px;
     right: max(28px, env(safe-area-inset-right));
@@ -1266,7 +1267,7 @@
     padding: .48rem .94rem;
     font-size: .77rem;
   }
-  #stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set {
+  #stage[data-scene="countdown"]:has([data-countdown-state="YEAR_TRANSITION"]) .tiny-set {
     width: 56px;
     height: 38px;
     bottom: max(10px, env(safe-area-inset-bottom));

@@ -7,7 +7,7 @@ await mkdir(output);
 const publicFiles = [
   'index.html', 'favicon.svg',
   'styles.css', 'intro.css', 'year-transition.css', 'tiny-character.css',
-  'script.js', 'config.js', 'audio.js', 'night.js', 'celebration.js', 'tiny-character.js',
+  'script.js', 'config.js', 'audio.js', 'night.js', 'celebration.js', 'tiny-character.js', 'tiny-space.js',
   'assets/fonts', 'assets/audio/tiny-2027-bgm.mp3',
   'assets/audio/fireworks-launch.mp3', 'assets/audio/fireworks-boom.mp3', 'assets/audio/fireworks-crackle.mp3',
   'assets/images/tiny.webp', 'assets/images/night-lake.webp',

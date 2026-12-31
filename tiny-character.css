@@ -129,6 +129,7 @@
   animation: tiny-sleep-breathe 6.8s ease-in-out infinite;
 }
 .tiny-set[data-tiny-state="sleepy"] .tiny-eyes i {
+  transition-duration: .72s;
   height: 100%;
   opacity: .68;
   transform: translateY(24%) scaleY(.22);
@@ -423,43 +424,6 @@
   transform: translateY(0) scale(1);
 }
 
-/* Centered hero Tiny in Charge & Final scenes: center bubble cleanly without overlapping h2 */
-[data-scene="final"] .tiny-speech,
-[data-scene="intro"] .tiny-speech {
-  left: 50%;
-  right: auto;
-  bottom: calc(91% + 4px);
-  translate: -50% 0;
-  transform-origin: 50% 100%;
-}
-[data-scene="final"] .tiny-speech::after,
-[data-scene="intro"] .tiny-speech::after {
-  left: 50%;
-  right: auto;
-  margin-left: -5px;
-}
-
-[data-scene="charge"] .tiny-speech {
-  left: 50%;
-  right: auto;
-  top: 4%;
-  bottom: auto;
-  translate: -50% 0;
-  transform-origin: 50% 100%;
-}
-[data-scene="charge"] .tiny-speech::after {
-  left: 50%;
-  right: auto;
-  margin-left: -5px;
-}
-
-@media (min-width: 850px) {
-  [data-scene="charge"] .tiny-speech {
-    top: auto;
-    bottom: calc(88% + 4px);
-  }
-}
-
 /* ==========================================================================
    KEYFRAMES
    ========================================================================== */
@@ -573,7 +537,7 @@
 
 @keyframes tiny-act-shock {
   0% { transform: scale(1.12, .88); }
-  32% { transform: translateY(-20px) scale(.92, 1.10) rotate(-6deg); }
+  32% { transform: translate(7px,-16px) scale(.95, 1.06) rotate(7deg); }
   68% { transform: translateY(2px) scale(1.05, .95) rotate(3deg); }
   100% { transform: none; }
 }
@@ -628,6 +592,100 @@
     opacity: 0;
     transform: translate(calc(-50% + var(--px, 0px) + var(--dx, 0px)), -32px) scale(.7);
   }
+}
+
+/* Travel is on the outer anchor. Poses and gaze stay local to its children. */
+#stage .tiny-set[data-docked] {
+  inset: 0 auto auto 0;
+  width: var(--size);
+  height: var(--size);
+  transform: none;
+  transition: opacity .35s;
+}
+#stage .tiny-set[data-tucked] {visibility:hidden}
+#stage .tiny-set[data-play] {z-index:3;opacity:1}
+.tiny-set[data-play] .tiny {pointer-events:auto;touch-action:none;cursor:grab}
+.tiny-set[data-travel="dragging"] .tiny {cursor:grabbing}
+.tiny-set[data-play] :is(.halo,.constellation) {display:none}
+.tiny-set[data-docked] .tiny-speech {bottom:auto;right:auto;transform-origin:50% 100%}
+.tiny-set[data-docked] .tiny-speech::after {left:clamp(15px,var(--tail),100% - 23px);right:auto}
+.tiny-speech.beside::after {display:none}
+.tiny-set[data-paused] *, .tiny-set[data-paused] *::after {animation-play-state:paused !important}
+
+@media (prefers-reduced-motion:no-preference) {
+  .tiny-bob.act-nod {animation:tiny-nod .31s ease-in-out both !important}
+  .tiny-bob.act-land {animation:tiny-land .35s ease-out both !important}
+  .tiny-bob.act-present {animation:tiny-present .56s ease-in-out both !important}
+  .tiny-bob.act-peek {animation:tiny-peek .6s ease-in-out both !important}
+  .tiny-set[data-travel] .tiny-bob {animation:tiny-stride .26s ease-in-out infinite !important}
+  .tiny-set[data-travel="walking"] .tiny-bob {animation-duration:.5s !important}
+  .tiny-set[data-travel="dragging"] .tiny-bob {animation:tiny-dangle .9s ease-in-out infinite alternate !important}
+  .tiny-set[data-travel] .tiny-sway {animation:none}
+  .tiny-set[data-travel] .tiny-shadow {animation:tiny-footfall .26s ease-in-out infinite}
+  .tiny-set[data-travel="dragging"] .tiny-shadow {opacity:.25;animation:none}
+  .tiny-set:has(.act-jump,.act-bounce,.act-joy) .tiny-shadow {animation:tiny-footfall .55s ease-in-out}
+
+  /* Use complementary cuts of the same 700 × 766 sprite at its shoulder
+     and boot seams. The unmodified image remains the resting pose. */
+  .act-wave .robot-shell {
+    clip-path:polygon(0 0,100% 0,100% 65.5%,59.5% 65.5%,63.4% 72%,65% 76%,66% 83%,100% 83%,100% 100%,0 100%);
+  }
+  .act-wave .tiny::after,
+  [data-travel] .tiny::before, [data-travel] .tiny::after {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:url("./assets/images/tiny.webp") center / contain no-repeat;
+  }
+  .act-wave .tiny::after {
+    clip-path:polygon(59.5% 65.5%,100% 65.5%,100% 83%,66% 83%,65% 76%,63.4% 72%);
+    transform-origin:62% 68%;
+    animation:tiny-hand 1.12s ease-in-out both;
+  }
+  [data-travel] .robot-shell {clip-path:inset(0 0 12% 0)}
+  [data-travel] .tiny::before, [data-travel] .tiny::after {
+    clip-path:inset(87.5% 51% 0 0);
+    transform-origin:40% 87%;
+    animation:tiny-step .26s ease-in-out infinite;
+  }
+  [data-travel] .tiny::after {
+    clip-path:inset(87.5% 0 0 49%);
+    transform-origin:56% 87%;
+    animation-direction:reverse;
+    animation-delay:-.13s;
+  }
+  [data-travel="walking"] .tiny::before,[data-travel="walking"] .tiny::after {animation-duration:.5s}
+  [data-travel="dragging"] .tiny::before,[data-travel="dragging"] .tiny::after {animation-duration:.85s}
+}
+@keyframes tiny-hand {
+  0%,100% {transform:rotate(0)}
+  25%,62% {transform:rotate(-99deg)}
+  42%,79% {transform:rotate(-68deg)}
+}
+@keyframes tiny-step {
+  0%,100% {transform:rotate(16deg)}
+  50% {transform:translateY(-2%) rotate(-16deg)}
+}
+@keyframes tiny-stride {
+  0%,100% {transform:rotate(calc(var(--direction) * 4deg)) scale(1.03,.97)}
+  50% {transform:translateY(-7%) rotate(calc(var(--direction) * 7deg)) scale(.98,1.02)}
+}
+@keyframes tiny-footfall {50% {transform:scaleX(.86);opacity:.42}}
+@keyframes tiny-dangle {from {transform:rotate(-4deg)} to {transform:rotate(4deg)}}
+@keyframes tiny-land {
+  0% {transform:translateY(-4%)}
+  22% {transform:scale(1.07,.92)}
+  58% {transform:translateY(-5%) scale(.98,1.03)}
+  85% {transform:scale(1.02,.98)}
+}
+@keyframes tiny-nod {
+  23% {transform:scale(1.035,.96)}
+  60% {transform:translateY(-3%) rotate(2deg)}
+}
+@keyframes tiny-present {
+  25% {transform:rotate(5deg) scale(1.03,.96)}
+  61% {transform:translate(-6%,-3%) rotate(-9deg)}
+}
+@keyframes tiny-peek {
+  35%,65% {transform:translateY(-6%) rotate(-8deg)}
 }
 
 @media (prefers-reduced-motion: reduce) {

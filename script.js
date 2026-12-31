@@ -1,7 +1,7 @@
 import config from './config.js?v=visitor-1';
 import { NightEffects } from './night.js?v=2027-playground-2';
 import { Soundtrack } from './audio.js?v=persistent-audio-1';
-import { TinyCharacter } from './tiny-character.js?v=visitor-1';
+import { TinyCharacter } from './tiny-character.js?v=companion-1';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -81,7 +81,6 @@ const sceneMoods = {
 const tinyActor = new TinyCharacter({
   root: $('.tiny-set'),
   stage,
-  film,
   motion,
   onSound: cue => tryAudio(() => sound.cue(cue)),
 });
@@ -143,7 +142,7 @@ function interactiveFireworkCue(event, pan, amount) {
 function launchSkyFirework(event, exactTarget = false) {
   if (document.hidden || (event.pointerType === 'mouse' && event.button !== 0)) return;
   if (event.target.closest('button, a, input, textarea, select, label, .goat-stage')) return;
-  if (tinyActor.isPointOnTiny(event.clientX, event.clientY)) return;
+  if (event.target.closest('.tiny-set') || tinyActor.isPointOnTiny(event.clientX, event.clientY)) return;
 
   const pt = sky.relative(event.clientX, event.clientY);
   if (!motion.matches) {
@@ -226,6 +225,7 @@ function go(name, immediate = false) {
     }
     transitioning = false;
     starters[name](scope);
+    tinyActor.layout();
     if (name === 'intro' && !immediate) $('#wake-tiny').focus({ preventScroll: true });
   }
 
@@ -257,7 +257,10 @@ function intro(local) {
   const change = $('#change-name');
   let dialogue;
   let eyeMotion;
-  local.signal.addEventListener('abort', () => dialogue?.stop(), { once: true });
+  local.signal.addEventListener('abort', () => {
+    eyeMotion?.cancel();
+    dialogue?.stop();
+  }, { once: true });
   const pendingWake = Boolean(wake.dataset.pending);
   delete wake.dataset.pending;
   let lastInput = -Infinity;
@@ -303,7 +306,7 @@ function intro(local) {
   }
 
   function follow(event) {
-    if (motion.matches || document.hidden || !['sleep', 'dialogue', 'naming'].includes(film.dataset.opening)) return;
+    if (motion.matches || document.hidden || !['sleep', 'dialogue'].includes(film.dataset.opening)) return;
     lastInput = performance.now();
     gaze(clamp((event.clientX - innerWidth / 2) * .12, -40, 40),
       clamp((event.clientY - innerHeight / 2) * .083, -20, 20));
@@ -361,12 +364,17 @@ function intro(local) {
   local.on(window.visualViewport || window, 'resize', fitKeyboard);
   if (window.visualViewport) local.on(window.visualViewport, 'scroll', fitKeyboard);
 
-  function moveEyesFrom(previousTop) {
+  function moveEyesFrom(previousTop, celebrate = false) {
     if (motion.matches) return;
     eyeMotion?.cancel();
     const distance = previousTop - face.getBoundingClientRect().top;
-    eyeMotion = face.animate([{ transform: `translateY(${distance}px)` }, { transform: 'translateY(0)' }],
-      { composite: 'add', duration: 420, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    const poses = [{ transform: `translateY(${distance}px)` }];
+    if (celebrate) poses.push(
+      { transform: 'translateY(3px) scale(1.04,.93)', offset: .53 },
+      { transform: 'translateY(-14px) rotate(3deg)', offset: .76 },
+    );
+    eyeMotion = face.animate([...poses, { transform: 'translateY(0)' }],
+      { composite: 'add', duration: celebrate ? 780 : 420, easing: 'ease-in-out' });
   }
 
   function askName() {
@@ -376,7 +384,7 @@ function intro(local) {
     spoken.textContent = '';
     setOpeningPhase('naming');
     face.dataset.expression = 'curious';
-    gaze(0, 0);
+    gaze(0, motion.matches ? 0 : 5);
     error.textContent = '';
     // Older links can suggest a name, but only the visitor can confirm it.
     input.value = visitor.name ?? limitName(query.get('to') || '');
@@ -389,15 +397,17 @@ function intro(local) {
     if (form.hidden) return;
     const previousTop = face.getBoundingClientRect().top;
     visitor.remember(name);
+    gaze(0, 0);
     input.blur();
     form.hidden = true;
     face.dataset.expression = 'surprised';
     speak(name ? [`À há, ${name} hả!`, 'Mình nhớ rồi nha! 😆', 'Giờ thì cùng mình đón năm mới thôi nào!']
       : ['Bí ẩn thế nhỉ? 👀', 'Không sao, cùng mình đón năm mới thôi nào!'], reveal);
-    moveEyesFrom(previousTop);
+    moveEyesFrom(previousTop, true);
   }
 
   function editName(event) {
+    if (!motion.matches) gaze(Math.min(10, input.value.length - 6), 5);
     error.textContent = '';
     if (event.isComposing) return;
     const limited = limitName(input.value.trimStart().replace(/\s+/gu, ' '));
@@ -475,7 +485,7 @@ function charge(local) {
     if (energy >= 100) return;
     energy = Math.min(100, energy + amount);
     update();
-    tinyActor.setChargeProgress(energy);
+    tinyActor.setChargeProgress(energy, amount === 10);
     if (energy < 100) return;
     stopHold();
     stage.classList.add('charged');
@@ -617,6 +627,7 @@ function countdown(local) {
     }
     clock.hidden = state !== 'MANUAL_COUNTDOWN';
     celebration.hidden = state !== 'YEAR_TRANSITION' && state !== 'CELEBRATION';
+    tinyActor.onCountdownState(state);
   }
 
   // Only a visible visitor already waiting at the deadline gets the live transition.
@@ -734,6 +745,7 @@ function countdown(local) {
 
   function dropYear() {
     act.dataset.phase = 'drop';
+    tinyActor.setMood('happy');
     year.setAttribute('aria-label', '2027');
     cycle.after(240, () => {
       if (act.dataset.phase === 'drop' && !document.hidden) {
@@ -1014,8 +1026,10 @@ function letter(local) {
       return;
     }
     stack.dataset.letterPhase = 'flap';
+    tinyActor.presentLetter();
     afterAnimation(flap, 'letter-flap-open', local, () => {
       stack.dataset.letterPhase = 'extracting';
+      tinyActor.peekAtLetter(insert);
       afterAnimation(insert, 'letter-extract', local, expand);
     });
   }, { once: true });

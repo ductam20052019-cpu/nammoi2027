@@ -144,6 +144,10 @@ html:has(.film[data-opening]) {background:#000}
   translate:none;
   flex-shrink:0;
 }
+@media (prefers-reduced-motion:no-preference) {
+  .film[data-opening="naming"] .opening-face {rotate:-4deg}
+  .opening-face {transition:transform .44s cubic-bezier(.3,0,.2,1),opacity .9s ease,rotate .45s ease}
+}
 #name-form {
   flex-shrink:0;
   display:grid;
