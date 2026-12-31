@@ -167,6 +167,10 @@ for (const [layout, options] of [
       const envelope = stack.querySelector('.envelope-back');
       return stack.dataset.letterPhase === 'extracting' && insert.getBoundingClientRect().top < envelope.getBoundingClientRect().top - 10;
     });
+    const envelopeLayers = await page.locator('#opening-envelope').evaluate(element => (
+      ['.envelope-flap', '.envelope-insert', '.envelope-front'].map(layer => Number(getComputedStyle(element.querySelector(layer)).zIndex))
+    ));
+    assert.ok(envelopeLayers[0] < envelopeLayers[1] && envelopeLayers[1] < envelopeLayers[2]);
     await assertLetterBounds('#opening-envelope .envelope-insert');
     await letterPhase('expanding');
     await assertLetterBounds('#letter-paper');

@@ -333,10 +333,10 @@ progress::-moz-progress-bar {background:linear-gradient(90deg,#bd75c4,#ffd693)}
 .envelope-seal {left:50%;top:51%;display:grid;place-items:center;width:20%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;color:#ffe2a1;background:radial-gradient(circle at 30% 25%,#d16b8b,#932d62 70%);box-shadow:inset 0 0 0 2px #f2a7b360,0 3px 10px #5a214a82;font-size:clamp(1.15rem,5vw,1.8rem)}
 .letter-stack {--parchment:linear-gradient(131deg,#fff5dd,#f6dbba);position:relative;isolation:isolate;width:min(100%,610px)}
 .letter-envelope {display:grid;justify-items:center;padding-block:min(43%,145px) 1rem;overflow:clip}
-#opening-envelope {width:min(78%,260px);animation:none}
+#opening-envelope {width:min(78%,260px);animation:none;-webkit-tap-highlight-color:transparent}
 #opening-envelope .envelope-insert {z-index:2;background:var(--parchment)}
 #opening-envelope .envelope-front {z-index:3}
-#opening-envelope .envelope-flap {z-index:4}
+.letter-envelope .envelope-flap {z-index:4}
 #opening-envelope .envelope-seal {z-index:5}
 .letter-stack[data-letter-phase=flap] .envelope-flap {animation:letter-flap-open .58s cubic-bezier(.26,.64,.3,1) both}
 .letter-stack[data-letter-phase=flap] .envelope-seal {animation:letter-unseal .3s ease-out both}
