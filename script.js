@@ -1,4 +1,4 @@
-import config from './config.js?v=2027-audio-4';
+import config from './config.js?v=2027-pronouns-1';
 import { NightEffects } from './night.js?v=2027-fireworks-1';
 import { Soundtrack } from './audio.js?v=2027-fireworks-1';
 
@@ -648,7 +648,7 @@ function flight(local) {
   const message = $('#flight-message');
   delivery.hidden = true;
   delivery.disabled = false;
-  message.textContent = 'Lời chúc đang trên đường tới chỗ cậu…';
+  message.textContent = 'Lời chúc đang trên đường tới chỗ bạn…';
   stage.classList.add('flying');
   sky.planeTrail($('.plane'));
 
@@ -709,7 +709,7 @@ function letter(local) {
   next.hidden = true;
   show.hidden = true;
   $('#recipient').textContent = `Gửi ${recipient},`;
-  $('.letter .kicker').textContent = `✦  Từ ${config.sender}, gửi cậu  ✦`;
+  $('.letter .kicker').textContent = `✦  Từ ${config.sender}, gửi bạn  ✦`;
   $('#signature').textContent = `Thương mến, ${config.sender} ♡`;
   sound.cue('letter');
   stage.classList.add('opening');
@@ -755,7 +755,7 @@ function wishes(local) {
     event.preventDefault();
     const text = input.value.trim();
     if (!text) {
-      input.setCustomValidity('Cậu hãy viết một điều ước trước nhé.');
+      input.setCustomValidity('Bạn hãy viết một điều ước trước nhé.');
       input.reportValidity();
       return;
     }
@@ -766,7 +766,7 @@ function wishes(local) {
     sky.lantern(orbit);
     sound.cue('wish');
     status.textContent = stored
-      ? 'Điều ước của cậu đã bay lên và được lưu trên thiết bị này.'
+      ? 'Điều ước của bạn đã bay lên và được lưu trên thiết bị này.'
       : 'Điều ước đã bay lên. Trình duyệt đang chặn lưu trên thiết bị.';
     form.hidden = true;
     next.textContent = 'Ngắm bầu trời năm mới ⟶';

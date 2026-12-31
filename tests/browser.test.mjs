@@ -42,7 +42,7 @@ async function reachClock(page) {
 }
 
 async function verifyOpeningHandoff(page, touch = false) {
-  await page.locator('#greeting').getByText('Ơ... Cậu đến rồi à?', { exact: true }).waitFor();
+  await page.locator('#greeting').getByText('Ơ... Bạn đến rồi à?', { exact: true }).waitFor();
   await page.locator('#greeting').getByText('Cùng Tiny chào đón năm 2027 nhé!', { exact: true }).waitFor();
   assert.equal(await page.locator('#greeting > div').count(), 4);
   await page.locator('.film[data-opening="reveal"] #intro-title').waitFor();
