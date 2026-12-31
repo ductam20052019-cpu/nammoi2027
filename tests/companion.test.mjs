@@ -160,8 +160,20 @@ for (const touch of [false, true]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await tap();
     assert.equal(await page.locator('.tiny-set [class*="act-"], .tiny-particle').count(), 0);
+    if (!touch) await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.evaluate(() => {
+      const film = document.querySelector('.film');
+      const observer = new MutationObserver(() => {
+        if (film.dataset.opening !== 'sleep') return;
+        const style = getComputedStyle(document.querySelector('.tiny-set'));
+        window.firstReplayFrame = [style.opacity, style.visibility];
+        observer.disconnect();
+      });
+      observer.observe(film, { attributes: true, attributeFilter: ['data-opening'] });
+    });
     await press('#replay');
     await page.locator('#wake-tiny').waitFor();
+    assert.deepEqual(await page.evaluate(() => window.firstReplayFrame), ['0', 'hidden']);
     assert.equal(await tiny.getAttribute('data-travel'), null);
     assert.equal(await tiny.getAttribute('data-play'), null);
     assert.equal(await tiny.evaluate(el => getComputedStyle(el).opacity), '0');

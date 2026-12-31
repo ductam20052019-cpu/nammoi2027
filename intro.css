@@ -3,6 +3,8 @@ html:has(.film[data-opening]) {background:#000}
 .film[data-opening] #stage {background:#000}
 .film[data-opening]:not([data-opening="reveal"]) .sound {display:none}
 .film[data-opening] :where(.sky,.atmosphere,#night,.tiny-set) {opacity:0}
+/* On replay remove the previous pose in the same frame as the blackout. */
+.film[data-opening]:not([data-opening="reveal"]) .tiny-set {transition:none;visibility:hidden}
 .film[data-opening="reveal"] :where(.sky,.atmosphere,#night,.tiny-set) {
   opacity:1;
   transition:opacity 1.75s cubic-bezier(.32,0,.23,1);
