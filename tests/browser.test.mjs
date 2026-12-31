@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 const modulePath = process.env.TINY_PLAYWRIGHT_MODULE;
 const { chromium, devices } = await import(modulePath ? pathToFileURL(modulePath).href : 'playwright');
-const url = process.env.TINY_TEST_URL || 'http://127.0.0.1:4173/';
+const url = process.env.TINY_TEST_URL || 'http://127.0.0.1:4174/';
 const launch = { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined };
 let browser;
 
@@ -353,4 +353,28 @@ test('compact touch layout, post-midnight entry, HTML-safe recipient and unavail
   await page.locator('#share').tap();
   assert.equal(await page.evaluate(() => window.tinySharedUrl), address.href);
   await noOverflow(page);
+});
+
+test('visitors can copy the share link manually when native sharing and clipboard are unavailable', async t => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  t.after(() => page.close());
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new Error('Clipboard denied')) },
+    });
+  });
+  await page.clock.setFixedTime(new Date('2027-01-01T00:05:00+07:00'));
+  const address = new URL('?to=Minh', url).href;
+  await page.goto(address);
+  await reachClock(page);
+  await page.locator('#flight-next').click();
+  await page.locator('#delivery').click();
+  await page.locator('#letter-next').click();
+  await page.locator('#wish-next').click();
+  await page.locator('#share').click();
+  const link = page.locator('#share-link');
+  await link.waitFor({ state: 'visible' });
+  assert.equal(await link.inputValue(), address);
+  assert.match(await page.locator('#share-status').textContent(), /Sao chép liên kết/);
 });

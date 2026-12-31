@@ -17,7 +17,7 @@ Mở [Tiny trên máy](http://127.0.0.1:4173/). Trang tĩnh sử dụng ES modul
 1. Chạm nhẹ để đánh thức Tiny trong bóng tối. Tiny nhìn theo chuột hoặc tay chạm, gõ lời chào rồi hé mở bầu trời giao thừa.
 2. Giữ hoặc chạm nút để tăng năng lượng từ 0% đến 100% và mở cổng ánh sáng.
 3. Đọc lời tạm biệt năm cũ giữa ánh sáng vàng. Nút tạm biệt làm số 2026 tan thành hạt.
-4. Đồng hồ thực đếm tới 00:00 ngày 01/01/2027 theo giờ Việt Nam. Chế độ trải nghiệm đếm 10 giây. Tại mốc 0, các hạt tạo số 2027 cùng pháo hoa, confetti, sao băng và phản chiếu trên hồ.
+4. Đồng hồ thực đếm tới 00:00 ngày 01/01/2027 theo giờ Việt Nam. Chế độ trải nghiệm đếm 10 giây. Tại mốc 0, chú dê đá văng chú ngựa và số 6, rồi số 7 nảy vào chỗ trống để mở màn pháo hoa.
 5. Máy bay giấy để lại vệt sáng và đáp xuống thành phong bì.
 6. Bấm phong bì để phá dấu sáp, mở nắp và đọc thư. Có thể hiện ngay toàn bộ lời thư.
 7. Viết và thả điều ước. Trang lưu tối đa 12 điều ước gần đây trong `localStorage` của trình duyệt đang mở.
@@ -66,10 +66,11 @@ Có thể đặt `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` để dùng Chrome có s�
 
 ## Xuất bản trên hosting tĩnh
 
-**GitHub Pages.** Đưa `index.html`, `styles.css`, `*.js`, `favicon.svg` và `assets/` lên một repository mới. Trong **Settings → Pages**, chọn **Deploy from a branch**, nhánh chứa site và thư mục **/(root)**. [Hướng dẫn GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-
-**Firebase Hosting.** Tạo project Firebase riêng cho Tiny 2027 và cài Firebase CLI. Trong `wed2027`, đăng nhập bằng `firebase login`. Sau đó thay `ID_PROJECT_2027` bằng ID project mới trong lệnh bên dưới. `firebase.json` trỏ Hosting tới thư mục hiện tại. [Hướng dẫn Firebase Hosting](https://firebase.google.com/docs/hosting/quickstart)
+Tiny dùng site riêng [tiny-giao-thua-2027.web.app](https://tiny-giao-thua-2027.web.app/) trên Firebase Hosting. Chạy các lệnh sau từ worktree `integration/v2` sau khi chỉnh sửa và kiểm thử. Nếu CLI yêu cầu đăng nhập, chạy `firebase login` bằng tài khoản có quyền trên dự án.
 
 ```sh
-firebase deploy --only hosting --project ID_PROJECT_2027
+node build.mjs
+firebase deploy --only hosting --project tiny-giao-thua-2027
 ```
+
+`build.mjs` chỉ sao chép các tệp công khai vào `dist/`. Cấu hình Firebase xuất bản thư mục này.

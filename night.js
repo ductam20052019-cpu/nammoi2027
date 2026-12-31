@@ -112,38 +112,14 @@ export class NightEffects {
     if (this.morph) {
       const sx = w / oldWidth;
       const sy = h / oldHeight;
-      if (this.morph.forming && this.morph.element?.isConnected) {
-        this.retargetMorph(sx, sy);
-      } else {
-        for (const p of this.morph.points) {
-          p.x *= sx;
-          p.tx *= sx;
-          p.y *= sy;
-          p.ty *= sy;
-        }
+      for (const p of this.morph.points) {
+        p.x *= sx;
+        p.tx *= sx;
+        p.y *= sy;
+        p.ty *= sy;
       }
     }
     this.sync();
-  }
-
-  retargetMorph(sx = 1, sy = 1) {
-    const m = this.morph;
-    if (!m || !m.forming || !m.element?.isConnected) return;
-    const next = this.yearPoints(m.element, m.numeral);
-    if (!next.length) return;
-    m.anchor = this.textCenter(m.element);
-    const len = next.length;
-    for (let i = 0; i < m.points.length; i++) {
-      const p = m.points[i];
-      const target = next[Math.min(len - 1, Math.floor(i * len / m.points.length))];
-      const dx = (p.x - p.tx) * sx;
-      const dy = (p.y - p.ty) * sy;
-      p.tx = target.x;
-      p.ty = target.y;
-      p.x = target.x + dx;
-      p.y = target.y + dy;
-      p.edge = target.edge;
-    }
   }
 
   sync() {
@@ -184,11 +160,6 @@ export class NightEffects {
     range.selectNodeContents(element);
     const textRect = range.getBoundingClientRect();
     return textRect.width > 0 && textRect.height > 0 ? textRect : element.getBoundingClientRect();
-  }
-
-  textCenter(element) {
-    const box = this.textBox(element);
-    return this.relative(box.left + box.width / 2, box.top + box.height / 2);
   }
 
   drawGlow(ctx, color, x, y, radius, alpha, core = false) {
@@ -350,45 +321,7 @@ export class NightEffects {
         color: p.edge ? this.palette[i % 2 === 0 ? 0 : 4] : this.palette[i % 5],
       };
     });
-    this.morph = { points, age: 0, forming: false, element, numeral: '2026', anchor: this.textCenter(element) };
-  }
-
-  form(element) {
-    if (this.reduced.matches || !this.context) return;
-    const old = this.morph?.points || [];
-    const raw = this.yearPoints(element, '2027');
-    if (!raw.length) return;
-    const oldLen = old.length;
-    const points = raw.map((p, i) => {
-      const src = oldLen ? old[Math.floor(i * oldLen / raw.length)] : null;
-      const angle = (i / raw.length) * TAU + random(-0.4, 0.4);
-      const spread = random(0.22, 0.58) * Math.max(this.w, this.h) * 0.5;
-      return {
-        x: src ? src.x + random(-6, 6) : clamp(p.x + Math.cos(angle) * spread, this.w * 0.03, this.w * 0.97),
-        y: src ? src.y + random(-6, 6) : clamp(p.y + Math.sin(angle) * spread * 0.75, this.h * 0.06, this.h * 0.86),
-        tx: p.x,
-        ty: p.y,
-        delay: random(0, 0.09),
-        swirl: (i % 2 ? 1 : -1) * random(0.22, 0.62),
-        phase: random(0, TAU),
-        edge: p.edge,
-        size: p.edge ? random(1.05, 2.15) : random(0.7, 1.75),
-        color: p.edge ? (i % 3 === 0 ? this.palette[4] : this.palette[0]) : this.palette[i % 5],
-      };
-    });
-    this.morph = {
-      points,
-      age: 0,
-      forming: true,
-      element,
-      numeral: '2027',
-      anchor: this.textCenter(element),
-    };
-    if (document.fonts && document.fonts.status !== 'loaded') {
-      document.fonts.ready.then(() => {
-        if (this.morph?.forming && this.morph.element === element) this.retargetMorph(1, 1);
-      });
-    }
+    this.morph = { points, age: 0 };
   }
 
   confettiBurst(x, y, amount = 42) {
@@ -968,78 +901,29 @@ export class NightEffects {
     const m = this.morph;
     m.age += dt;
 
-    if (!m.forming) {
-      if (m.age > 13.5) return;
-      const driftFade = m.age < 1.8
-        ? 0.92 * Math.exp(-m.age * 0.52)
-        : 0.36 * Math.exp(-(m.age - 1.8) * 0.24);
-      if (driftFade < 0.015) return;
-
-      for (const p of m.points) {
-        const localAge = m.age - p.delay;
-        if (localAge <= 0) {
-          ctx.globalAlpha = 0.9;
-          ctx.fillStyle = p.color;
-          ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
-          continue;
-        }
-        const dx = p.tx - p.x;
-        const dy = p.ty - p.y;
-        const ease = Math.min(0.14, 1.45 * dt);
-        const swirl = p.swirl * Math.exp(-localAge * 1.4) * dt * 0.55;
-        p.x += dx * ease - dy * swirl + Math.sin(this.clock * 1.3 + p.phase) * 5 * dt;
-        p.y += dy * ease + dx * swirl - 6 * dt;
-
-        const shimmer = 0.7 + 0.3 * Math.sin(this.clock * 4.2 + p.phase);
-        ctx.globalAlpha = driftFade * shimmer;
-        ctx.fillStyle = p.color;
-        ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
-      }
-      return;
-    }
-
-    const settle = clamp(m.age / 0.62, 0, 1);
-    if (m.element?.isConnected && m.anchor) {
-      const nowCenter = this.textCenter(m.element);
-      const ax = nowCenter.x - m.anchor.x;
-      const ay = nowCenter.y - m.anchor.y;
-      if (Math.abs(ax) > 0.15 || Math.abs(ay) > 0.15) {
-        for (const p of m.points) {
-          p.tx += ax;
-          p.ty += ay;
-          p.x += ax * settle;
-          p.y += ay * settle;
-        }
-        m.anchor = nowCenter;
-      }
-    }
-
-    const fadeIn = Math.min(1, m.age * 3.8);
-    const fadeOut = clamp((2.45 - m.age) / 1.05, 0, 1);
-    const alpha = fadeIn * fadeOut;
-    if (alpha < 0.018 && m.age > 1.1) {
-      this.morph = null;
-      return;
-    }
-
-    const rate = 5.4 + settle * 6.5;
-    const ease = 1 - Math.exp(-rate * dt);
-    const swirlEnvelope = Math.pow(1 - settle, 1.85);
+    if (m.age > 13.5) return;
+    const driftFade = m.age < 1.8
+      ? 0.92 * Math.exp(-m.age * 0.52)
+      : 0.36 * Math.exp(-(m.age - 1.8) * 0.24);
+    if (driftFade < 0.015) return;
 
     for (const p of m.points) {
-      const localAge = Math.max(0, m.age - p.delay);
+      const localAge = m.age - p.delay;
+      if (localAge <= 0) {
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
+        continue;
+      }
       const dx = p.tx - p.x;
       const dy = p.ty - p.y;
-      const swirl = p.swirl * swirlEnvelope * Math.min(0.18, dt * 3.2);
-      p.x += dx * ease - dy * swirl;
-      p.y += dy * ease + dx * swirl;
-      if (localAge > 0.52) {
-        p.x += (p.tx - p.x) * Math.min(1, dt * 14);
-        p.y += (p.ty - p.y) * Math.min(1, dt * 14);
-      }
+      const ease = Math.min(0.14, 1.45 * dt);
+      const swirl = p.swirl * Math.exp(-localAge * 1.4) * dt * 0.55;
+      p.x += dx * ease - dy * swirl + Math.sin(this.clock * 1.3 + p.phase) * 5 * dt;
+      p.y += dy * ease + dx * swirl - 6 * dt;
 
-      const twinkle = p.edge ? (0.82 + 0.18 * Math.sin(this.clock * 9 + p.phase)) : 0.88;
-      ctx.globalAlpha = alpha * twinkle;
+      const shimmer = 0.7 + 0.3 * Math.sin(this.clock * 4.2 + p.phase);
+      ctx.globalAlpha = driftFade * shimmer;
       ctx.fillStyle = p.color;
       ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
     }

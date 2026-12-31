@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "public": ".",
-    "ignore": ["firebase.json", "README.md", "tests/**", "package*.json", "**/.*", "**/node_modules/**"]
+    "site": "tiny-giao-thua-2027",
+    "public": "dist"
   }
 }
