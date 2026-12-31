@@ -17,7 +17,7 @@ Mở [Tiny trên máy](http://127.0.0.1:4174/). Lệnh này phục vụ trực t
 1. Chạm nhẹ để đánh thức Tiny trong bóng tối. Tiny nhìn theo chuột hoặc tay chạm, gõ lời chào rồi hé mở bầu trời giao thừa.
 2. Giữ hoặc chạm nút để tăng năng lượng từ 0% đến 100% và mở cổng ánh sáng.
 3. Đọc lời tạm biệt năm cũ giữa ánh sáng vàng. Nút tạm biệt làm số 2026 tan thành hạt.
-4. Đồng hồ đếm từ 10 đến 1 mỗi lần vào cảnh giao thừa. Tại mốc 0, chú dê đá văng chú ngựa và số 6, rồi số 7 nảy vào chỗ trống. Sau đó, bốn tên lửa bung hàng trăm hạt vàng thành số 2027 trên bầu trời, tiếp nối bằng loạt pháo hoa nhiều màu có đuôi sáng.
+4. Chờ đến giao thừa hoặc bấm “Trải nghiệm giao thừa ngay” để đếm từ 10 đến 1 cùng Tiny. Khi đến giao thừa hoặc kết thúc lượt đếm, chú dê đá văng chú ngựa và số 6, rồi số 7 nảy vào chỗ trống. Sau đó, bốn tên lửa bung hàng trăm hạt vàng thành số 2027 trên bầu trời, tiếp nối bằng loạt pháo hoa nhiều màu có đuôi sáng.
 5. Máy bay giấy để lại vệt sáng và đáp xuống thành phong bì.
 6. Bấm phong bì để phá dấu sáp, mở nắp và đọc thư. Có thể hiện ngay toàn bộ lời thư.
 7. Viết và thả điều ước. Trang lưu tối đa 12 điều ước gần đây trong `localStorage` của trình duyệt đang mở.
@@ -33,10 +33,10 @@ Các mục dưới đây có thể chỉnh trong [config.js](./config.js).
 | `dialogue`, `reflections`, `letter` | Lời thoại, lời tạm biệt và từng đoạn thư. |
 | `music.volume` | Mức âm lượng của nhạc nền. Nguồn MP3 nằm ở thẻ `background-music` trong `index.html` và phát sau khi đánh thức Tiny. |
 
-Cảnh giao thừa luôn đếm từ 10 đến 1 và tạm dừng khi tab bị ẩn. Nút xem lại bắt đầu một lượt đếm mới.
+Khi bấm nút trải nghiệm hoặc xem lại, đồng hồ thực biến mất. Tiny đếm từ 10 đến 1, mỗi số một giây. Lượt đếm tạm dừng khi tab bị ẩn và không bị ngắt khi sang năm mới.
 | `colors` | Màu chủ đạo cho giao diện và hạt sáng. |
 
-Trong cảnh giao thừa, đồng hồ bên dưới số đếm của Tiny hiển thị thời gian còn lại đến 00:00 ngày 01/01/2027 (UTC+7) theo giờ hệ thống trên thiết bị. Đến giao thừa, đồng hồ đổi thành “Chào mừng năm 2027!” mà không ngắt phần đếm 10 giây. Cả hai đồng hồ biến mất trước khi ngựa và dê xuất hiện. Liên kết chia sẻ mang theo tên người nhận trong URL. Điều ước được lưu theo trình duyệt và địa chỉ website.
+Nếu đang xem đồng hồ thực lúc 00:00 ngày 01/01/2027 (UTC+7), bạn sẽ thấy màn chuyển năm tự động bắt đầu. Nếu vào cảnh hoặc trở lại tab từ thời điểm đó, bạn sẽ thấy “Chào mừng năm 2027!” và nút “Trải nghiệm lại giao thừa”. Liên kết chia sẻ mang theo tên người nhận trong URL. Điều ước được lưu theo trình duyệt và địa chỉ website.
 
 ## Tham chiếu và tài nguyên
 

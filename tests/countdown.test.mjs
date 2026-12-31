@@ -71,7 +71,8 @@ async function startTrace(page) {
   await page.evaluate(() => {
     const stage = document.querySelector('#stage');
     const scene = document.querySelector('#countdown');
-    const clock = scene.querySelector('#clock-view');
+    const clock = scene.querySelector('#countdown-clock');
+    const waiting = scene.querySelector('#clock-view');
     const digit = clock.querySelector('b');
     const act = scene.querySelector('#year-act');
     const horse = act.querySelector('.year-horse');
@@ -85,6 +86,7 @@ async function startTrace(page) {
       phase: act.dataset.phase,
       digit: digit.textContent,
       clockVisible: visible(clock),
+      waitingVisible: visible(waiting),
       horseVisible: visible(horse),
       goatVisible: visible(goat),
     });
@@ -100,10 +102,11 @@ async function startTrace(page) {
 }
 
 async function rapidClicks(page) {
-  const { x, y, width, height } = await page.locator('#countdown-title').boundingBox();
+  const { x, y, width, height } = await page.locator('#countdown-clock').boundingBox();
   await page.mouse.click(x + width / 2, y + height / 2, { clickCount: 3 });
   // Dispatching old navigation events must also be harmless while the controls are disabled.
   await page.locator('#portal-button').dispatchEvent('click');
+  await page.locator('#experience-button').dispatchEvent('click');
   await page.locator('#flight-next').dispatchEvent('click');
   await page.locator('#celebration-experience').dispatchEvent('click');
 }
@@ -112,7 +115,8 @@ function verifyPlayback(events, expectBackground) {
   const phaseChanges = events.filter((event, i) => i === 0 || event.phase !== events[i - 1].phase);
   assert.deepEqual(phaseChanges.map(event => event.phase), ['ready', 'entrance', 'impact', 'drop', 'complete']);
   assert.equal(events.filter(event => event.state === 'YEAR_TRANSITION' && event.phase === 'entrance' && event.event === 'render').length, 1);
-  const counts = events.filter(event => event.state === 'COUNTDOWN');
+  const counts = events.filter(event => event.state === 'MANUAL_COUNTDOWN');
+  assert.ok(events.every(event => !(event.clockVisible && event.waitingVisible)));
   assert.ok(counts.every(event => event.scene === 'countdown' && event.clockVisible && !event.horseVisible && !event.goatVisible));
   const digits = counts.filter((event, i) => i === 0 || event.digit !== counts[i - 1].digit);
   assert.deepEqual(digits.map(event => event.digit), expectedDigits);
@@ -184,9 +188,17 @@ test('independent countdown across simulated dates', { concurrency: 2 }, async t
     await page.locator('#stage[data-scene="memories"]').waitFor();
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.locator('#farewell').click({ clickCount: 3 });
+    const experience = page.locator('#experience-button');
+    await experience.waitFor();
+    assert.equal(await page.locator('#countdown').getAttribute('data-countdown-state'), beforeMidnight ? 'WAITING' : 'POST_MIDNIGHT');
+    assert.equal(await experience.textContent(), beforeMidnight ? 'Trải nghiệm giao thừa ngay' : 'Trải nghiệm lại giao thừa');
+    assert.equal(await page.locator('#countdown-clock').isVisible(), false);
+    assert.equal(await page.locator('#new-year-welcome').isVisible(), !beforeMidnight);
+    assert.equal(await page.locator('#new-year-clock').isVisible(), beforeMidnight);
+    if (beforeMidnight) assert.deepEqual(await page.locator('#new-year-clock b').allTextContents(), ['00', '00', '00', '20']);
+    await experience.dblclick();
     await page.locator('#countdown-clock').waitFor();
-    assert.deepEqual(await page.locator('#clock-view #new-year-clock p:visible').allTextContents(),
-      beforeMidnight ? ['Đếm ngược đến 2027 · UTC+7', '00:00:20'] : ['Chào mừng năm 2027!']);
+    assert.equal(await page.locator('#clock-view').isVisible(), false);
     await rapidClicks(page);
     await page.waitForFunction(() => document.querySelector('#countdown-clock b').textContent === '7');
     if (beforeMidnight) await page.clock.setFixedTime(new Date('2027-01-01T00:00:00+07:00'));
@@ -210,7 +222,7 @@ test('independent countdown across simulated dates', { concurrency: 2 }, async t
 
     await page.locator('#celebration-experience').dblclick();
     assert.equal(await page.locator('#countdown-clock b').textContent(), '10');
-    assert.ok(await page.locator('#new-year-welcome').isVisible());
+    assert.equal(await page.locator('#clock-view').isVisible(), false);
     await rapidClicks(page);
     await page.locator('#firework-button').waitFor();
     await page.locator('#firework-button').click();

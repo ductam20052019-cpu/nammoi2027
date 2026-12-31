@@ -116,7 +116,8 @@ for (const [profile, options] of [
     for (let i = 0; i < 10; i++) await charge.press('Enter');
     await play('#portal-button');
     await play('#farewell');
-    await page.locator('#countdown[data-countdown-state="COUNTDOWN"]').waitFor();
+    await play('#experience-button');
+    await page.locator('#countdown[data-countdown-state="MANUAL_COUNTDOWN"]').waitFor();
     await expectPlaying(page);
     await page.locator('#countdown[data-countdown-state="YEAR_TRANSITION"]').waitFor();
     await expectPlaying(page);

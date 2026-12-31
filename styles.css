@@ -303,10 +303,13 @@ progress::-moz-progress-bar {background:linear-gradient(90deg,#bd75c4,#ffd693)}
 #clock-view,.celebration {width:100%;display:grid;justify-items:center;gap:14px}
 #countdown.current {animation:none}
 #clock-view h2 {margin-bottom:6px}
-#new-year-clock {display:grid;align-content:center;min-height:3.5rem;line-height:1.5}
-#new-year-label {font-size:clamp(.75rem,2.7vw,.9rem);letter-spacing:.05em;color:var(--muted)}
-#new-year-time {font-size:clamp(1.1rem,4vw,1.4rem);font-variant-numeric:tabular-nums}
+.clock {display:flex;gap:clamp(6px,2vw,21px);justify-content:center;width:min(100%,565px)}
+.clock > div {display:grid;align-content:center;flex:1;min-width:0;max-width:125px;min-height:85px;border:1px solid #d7adff3d;background:linear-gradient(#39265194,#13102be6);border-radius:9px;padding:.45rem .15rem}
+.clock b {font:400 clamp(1.85rem,8.5vw,4rem)/1.1 var(--display);font-variant-numeric:tabular-nums;color:var(--gold)}
+.clock span {font-size:.64rem;color:#e9d8fb;margin-top:6px}
 #new-year-welcome {font:400 clamp(1.35rem,5vw,1.8rem)/1.4 var(--display);color:var(--gold)}
+#experience-button::after {content:"✦" / "";font-size:1.3em;line-height:1}
+#countdown-clock:focus {outline:none}
 #countdown-clock b {display:block;font:400 clamp(5.6rem,25vw,10rem)/1 var(--display);font-variant-numeric:tabular-nums;color:var(--gold);text-shadow:0 0 36px #f5a9c8c9}
 #countdown-clock.pulse b {animation:clockbeat .82s ease-out both}
 @keyframes clockbeat {from{transform:scale(1.25);filter:brightness(1.3)}to{transform:scale(1);filter:none}}
@@ -415,6 +418,8 @@ textarea,.share-link {width:100%;scroll-margin-block:96px;border:1px solid #edc7
   .portal {top:50%;left:73%;width:min(40%,440px);transform:translate(-50%,-50%) scale(.72)}
   .charged .portal {transform:translate(-50%,-50%) scale(1)}
   [data-scene=memories] .tiny-set,[data-scene=countdown] .tiny-set,[data-scene=flight] .tiny-set,[data-scene=letter] .tiny-set,[data-scene=wishes] .tiny-set {width:155px;right:30px;bottom:27px}
+  .clock > div {min-height:113px}
+  .clock span {font-size:.77rem}
   #clock-view,.celebration {gap:19px}
   .final #final-title + p {font-size:.96rem}
 }
@@ -454,6 +459,7 @@ textarea,.share-link {width:100%;scroll-margin-block:96px;border:1px solid #edc7
 @media (pointer:coarse) {textarea {font-size:16px}}
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0ms!important;scroll-behavior:auto!important}
+  .stage {transition-property:none}
   .reflections p.pending {transform:none}
 }
 .tab-hidden *, .tab-hidden *::before, .tab-hidden *::after {animation-play-state:paused!important}

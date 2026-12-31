@@ -220,36 +220,6 @@ function setOpeningPhase(phase) {
 
 const newYearAt = Date.parse('2027-01-01T00:00:00+07:00');
 
-// This display follows wall time without advancing the story.
-function showNewYearClock(local) {
-  const label = $('#new-year-label');
-  const time = $('#new-year-time');
-  const welcome = $('#new-year-welcome');
-  let timer;
-
-  function render() {
-    clearTimeout(timer);
-    const remaining = newYearAt - Date.now();
-    label.hidden = time.hidden = remaining <= 0;
-    welcome.hidden = remaining > 0;
-    if (remaining <= 0) {
-      time.textContent = '';
-      return;
-    }
-    const seconds = Math.ceil(remaining / 1000);
-    const days = Math.floor(seconds / 86400);
-    const hms = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
-      .map(value => String(value).padStart(2, '0')).join(':');
-    time.textContent = days ? `${days} ngày ${hms}` : hms;
-    timer = setTimeout(render, remaining % 1000 || 1000);
-  }
-
-  render();
-  local.on(document, 'visibilitychange', render);
-  local.on(window, 'pageshow', render);
-  local.signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
-}
-
 function intro(local) {
   const face = $('#opening-face');
   const wake = $('#wake-tiny');
@@ -484,6 +454,9 @@ function memories(local) {
 function countdown(local) {
   const scene = $('#countdown');
   const clockView = $('#clock-view');
+  const liveClock = $('#new-year-clock');
+  const units = liveClock.querySelectorAll('b');
+  const experience = $('#experience-button');
   const clock = $('#countdown-clock');
   const number = clock.querySelector('b');
   const again = $('#celebration-experience');
@@ -508,8 +481,40 @@ function countdown(local) {
   ];
   let trickIndex = 0, goatQuipIndex = 0, goatTrickTimer = 0, goatQuipTimer = 0;
   let seconds, remaining, startedAt, timer;
-  let liveClock;
+  let midnightTimer;
   let cycle;
+
+  function setState(state) {
+    clearTimeout(midnightTimer);
+    scene.dataset.countdownState = state;
+    const waiting = state === 'WAITING';
+    clockView.hidden = !waiting && state !== 'POST_MIDNIGHT';
+    liveClock.hidden = $('#new-year-label').hidden = !waiting;
+    $('#new-year-welcome').hidden = state !== 'POST_MIDNIGHT';
+    experience.disabled = clockView.hidden;
+    if (!clockView.hidden) {
+      experience.textContent = waiting ? 'Trải nghiệm giao thừa ngay' : 'Trải nghiệm lại giao thừa';
+    }
+    clock.hidden = state !== 'MANUAL_COUNTDOWN';
+    celebration.hidden = state !== 'YEAR_TRANSITION' && state !== 'CELEBRATION';
+  }
+
+  // Only a visible visitor already waiting at the deadline gets the live transition.
+  function updateWaitingClock(resuming = false) {
+    if (local.signal.aborted || scene.dataset.countdownState !== 'WAITING') return;
+    clearTimeout(midnightTimer);
+    if (document.hidden) return;
+    const ms = newYearAt - Date.now();
+    if (ms <= 0) {
+      if (resuming) setState('POST_MIDNIGHT');
+      else beginYear();
+      return;
+    }
+    const total = Math.ceil(ms / 1000);
+    const values = [Math.floor(total / 86400), Math.floor(total / 3600) % 24, Math.floor(total / 60) % 60, total % 60];
+    units.forEach((unit, i) => { unit.textContent = String(values[i]).padStart(2, '0'); });
+    midnightTimer = setTimeout(updateWaitingClock, ms % 1000 || 1000);
+  }
 
   async function mountSprite(actor, file) {
     if (actor.firstElementChild) return;
@@ -547,12 +552,10 @@ function countdown(local) {
   }
 
   function beginYear() {
-    liveClock.stop();
-    scene.dataset.countdownState = 'YEAR_TRANSITION';
-    clockView.hidden = true;
+    if (local.signal.aborted || !['WAITING', 'MANUAL_COUNTDOWN'].includes(scene.dataset.countdownState)) return;
+    setState('YEAR_TRANSITION');
     number.textContent = '';
     clock.classList.remove('pulse');
-    celebration.hidden = false;
     if (motion.matches) {
       finishYear();
       return;
@@ -575,7 +578,7 @@ function countdown(local) {
 
   function finishYear() {
     if (scene.dataset.countdownState !== 'YEAR_TRANSITION') return;
-    scene.dataset.countdownState = 'CELEBRATION';
+    setState('CELEBRATION');
     stage.classList.add('celebrating', 'fireworks-playground');
     act.dataset.phase = 'complete';
     tinyActor.onFireworksCelebration();
@@ -632,13 +635,13 @@ function countdown(local) {
   }
 
   function resumeSecond() {
-    if (scene.dataset.countdownState !== 'COUNTDOWN' || document.hidden || startedAt !== undefined) return;
+    if (scene.dataset.countdownState !== 'MANUAL_COUNTDOWN' || document.hidden || startedAt !== undefined) return;
     startedAt = performance.now();
     timer = setTimeout(advanceSecond, Math.ceil(remaining));
   }
 
   function advanceSecond() {
-    if (scene.dataset.countdownState !== 'COUNTDOWN' || document.hidden || local.signal.aborted) return;
+    if (scene.dataset.countdownState !== 'MANUAL_COUNTDOWN' || document.hidden || local.signal.aborted) return;
     pauseSecond();
     if (remaining > 0) {
       resumeSecond();
@@ -654,7 +657,7 @@ function countdown(local) {
     resumeSecond();
   }
 
-  function start() {
+  function resetCycle() {
     pauseSecond();
     if (cycle) {
       cycle.stop();
@@ -670,7 +673,7 @@ function countdown(local) {
     goatBubble.classList.remove('is-quip');
     goatBubble.textContent = '2027 tới rồi, né ra coi!';
     clock.classList.remove('pulse');
-    scene.dataset.countdownState = 'COUNTDOWN';
+    number.textContent = '';
     act.dataset.phase = 'ready';
     tinyActor.setScene('countdown', 'curious');
     year.setAttribute('aria-label', '2026');
@@ -679,20 +682,25 @@ function countdown(local) {
     fireworkBtn.hidden = true;
     flight.hidden = flight.disabled = true;
     again.hidden = again.disabled = true;
-    celebration.hidden = true;
-    clockView.hidden = false;
-    liveClock = new SceneScope();
-    showNewYearClock(liveClock);
+  }
+
+  function startManual() {
+    setState('MANUAL_COUNTDOWN');
     seconds = countdownSeconds;
     remaining = secondMs;
     displaySecond();
     resumeSecond();
+    clock.focus({ preventScroll: true });
   }
 
+  local.on(experience, 'click', () => {
+    if (!['WAITING', 'POST_MIDNIGHT'].includes(scene.dataset.countdownState)) return;
+    startManual();
+  });
   local.on(again, 'click', () => {
     if (scene.dataset.countdownState !== 'CELEBRATION') return;
-    start();
-    $('#countdown-title').focus({ preventScroll: true });
+    resetCycle();
+    startManual();
   });
   local.on(flight, 'click', () => {
     if (scene.dataset.countdownState !== 'CELEBRATION') return;
@@ -748,6 +756,7 @@ function countdown(local) {
     if (scene.dataset.countdownState === 'CELEBRATION') launchSkyFirework(event);
   }, { passive: true });
   local.on(document, 'visibilitychange', event => {
+    updateWaitingClock(true);
     if (document.hidden) {
       pauseSecond(event.timeStamp);
       sound.stopFireworks();
@@ -765,7 +774,7 @@ function countdown(local) {
   });
   local.signal.addEventListener('abort', () => {
     pauseSecond();
-    liveClock.stop();
+    clearTimeout(midnightTimer);
     clearTimeout(goatTrickTimer);
     clearTimeout(goatQuipTimer);
     stage.classList.remove('fireworks-playground');
@@ -773,7 +782,9 @@ function countdown(local) {
     sound.stopFireworks();
     sky.celebrationShow = null;
   }, { once: true });
-  start();
+  resetCycle();
+  setState(Date.now() < newYearAt ? 'WAITING' : 'POST_MIDNIGHT');
+  updateWaitingClock();
 }
 
 function flight(local) {
