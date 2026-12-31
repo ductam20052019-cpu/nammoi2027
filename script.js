@@ -1,7 +1,7 @@
 import config from './config.js?v=2027-pronouns-1';
-import { NightEffects } from './night.js?v=2027-fireworks-1';
+import { NightEffects } from './night.js?v=2027-playground-1';
 import { Soundtrack } from './audio.js?v=2027-fireworks-1';
-import { TinyCharacter } from './tiny-character.js?v=1';
+import { TinyCharacter } from './tiny-character.js?v=2';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -176,7 +176,7 @@ function go(name, immediate = false) {
   const outgoing = document.getElementById(activeName);
 
   function switchScene() {
-    stage.classList.remove('departing', 'charged', 'dissolving', 'celebrating', 'flying', 'opening', 'wish-launched');
+    stage.classList.remove('departing', 'charged', 'dissolving', 'celebrating', 'fireworks-playground', 'flying', 'opening', 'wish-launched');
     outgoing.hidden = true;
     outgoing.classList.remove('current');
     sky.clearScene(name === 'countdown' && activeName === 'memories');
@@ -462,10 +462,25 @@ function countdown(local) {
   const yearCount = $('#new-year-count');
   const year = $('#new-year');
   const flight = $('#flight-next');
+  const fireworkBtn = $('#firework-button');
+  const fireworkHint = $('#firework-hint');
+  const goatStage = act.querySelector('.goat-stage');
+  const goatBubble = act.querySelector('.goat-bubble');
   const canExperience = countdownConfig.allowExperience !== false;
   const approach = 2800;
+  const goatTricks = ['jump', 'jig', 'buck'];
+  const goatQuips = [
+    'Bắn nữa đi, năm mới mà!',
+    '2027 phải rực rỡ thế này chứ!',
+    'Từ từ, hết ngân sách pháo hoa rồi!',
+  ];
+  let trickIndex = 0, goatQuipIndex = 0, goatTrickTimer = 0, goatQuipTimer = 0;
   let mode, deadline, previous, timer = 0, entering = false, celebrated = false, postMidnight = false;
   let cycle = new SceneScope();
+
+  function interactiveCue(event, pan, amount) {
+    tryAudio(() => sound.firework(event, pan, amount, true));
+  }
 
   async function mountSprite(actor, file) {
     if (actor.firstElementChild) return;
@@ -512,7 +527,7 @@ function countdown(local) {
   }
 
   function finishYear() {
-    stage.classList.add('celebrating');
+    stage.classList.add('celebrating', 'fireworks-playground');
     act.dataset.phase = 'complete';
     tinyActor.onFireworksCelebration();
     year.setAttribute('aria-label', 'Chúc mừng năm mới 2027');
@@ -527,6 +542,8 @@ function countdown(local) {
       if (!showing) tryAudio(() => sound.cue('fireworks'));
       year.focus({ preventScroll: true });
     }
+    fireworkHint.hidden = false;
+    fireworkBtn.hidden = false;
     flight.hidden = false;
     again.hidden = !canExperience;
   }
@@ -610,8 +627,13 @@ function countdown(local) {
     if (celebrated) {
       sound.stopFireworks();
       sky.clearScene();
-      stage.classList.remove('celebrating');
+      stage.classList.remove('celebrating', 'fireworks-playground');
     }
+    clearTimeout(goatTrickTimer);
+    clearTimeout(goatQuipTimer);
+    delete goatStage?.dataset.trick;
+    goatBubble?.classList.remove('is-quip');
+    if (goatBubble) goatBubble.textContent = '2027 tới rồi, né ra coi!';
     cycle.stop();
     cycle = new SceneScope();
     celebrated = false;
@@ -620,6 +642,8 @@ function countdown(local) {
     tinyActor.setMood('curious');
     year.setAttribute('aria-label', '2026');
     yearCount.textContent = '';
+    fireworkHint.hidden = true;
+    fireworkBtn.hidden = true;
     flight.hidden = true;
     again.hidden = true;
     mode = nextMode;
@@ -650,6 +674,65 @@ function countdown(local) {
     start('real');
     if (!celebrated && canExperience) expButton.focus({ preventScroll: true });
   });
+  local.on(fireworkBtn, 'click', () => {
+    if (act.dataset.phase !== 'complete') return;
+    if (!motion.matches) {
+      sky.launchSalvo(interactiveCue);
+      if (goatStage && !goatStage.dataset.trick) {
+        goatStage.dataset.trick = 'cheer';
+        clearTimeout(goatTrickTimer);
+        goatTrickTimer = setTimeout(() => { delete goatStage.dataset.trick; }, 600);
+      }
+    } else {
+      interactiveCue('boom', 0, 0.45);
+    }
+    tinyActor.onInteractiveFirework(innerWidth * 0.5, innerHeight * 0.24, true);
+  });
+  local.on(goatStage, 'click', event => {
+    if (act.dataset.phase !== 'complete') return;
+    event.stopPropagation();
+    const trick = goatTricks[trickIndex % goatTricks.length];
+    trickIndex++;
+    clearTimeout(goatTrickTimer);
+    delete goatStage.dataset.trick;
+    if (!motion.matches) void goatStage.offsetWidth;
+    goatStage.dataset.trick = trick;
+    tryAudio(() => sound.cue('year-dance'));
+    if (!motion.matches) {
+      const pt = sky.pointFor(goatStage);
+      sky.confettiBurst?.(pt.x, pt.y - 16, 22);
+    }
+    goatTrickTimer = setTimeout(() => {
+      delete goatStage.dataset.trick;
+    }, 980);
+
+    // Show playful goat quip occasionally without colliding with Tiny's bubble
+    if (goatBubble && !document.querySelector('.tiny-speech.is-visible') && trickIndex % 2 === 1) {
+      clearTimeout(goatQuipTimer);
+      goatBubble.textContent = goatQuips[goatQuipIndex % goatQuips.length];
+      goatQuipIndex++;
+      goatBubble.classList.remove('is-quip');
+      if (!motion.matches) void goatBubble.offsetWidth;
+      goatBubble.classList.add('is-quip');
+      goatQuipTimer = setTimeout(() => {
+        goatBubble.classList.remove('is-quip');
+      }, 2150);
+    }
+  });
+  local.on(stage, 'pointerdown', event => {
+    if (act.dataset.phase !== 'complete' || document.hidden) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.target.closest('button, a, input, textarea, select, label, .goat-stage')) return;
+    if (tinyActor.isPointOnTiny(event.clientX, event.clientY)) return;
+
+    const pt = sky.relative(event.clientX, event.clientY);
+    if (!motion.matches) {
+      sky.launchAt(pt.x, pt.y, { cue: interactiveCue });
+    } else {
+      interactiveCue('boom', clamp((pt.x / Math.max(1, sky.w)) * 2 - 1, -0.9, 0.9), 0.42);
+    }
+    tinyActor.onInteractiveFirework(event.clientX, event.clientY, false);
+  }, { passive: true });
   local.on(document, 'visibilitychange', () => {
     if (document.hidden) sound.stopFireworks();
     else tick();
@@ -657,6 +740,9 @@ function countdown(local) {
   local.on(motion, 'change', () => { if (motion.matches) sound.stopFireworks(); });
   local.signal.addEventListener('abort', () => {
     clearTimeout(timer);
+    clearTimeout(goatTrickTimer);
+    clearTimeout(goatQuipTimer);
+    stage.classList.remove('fireworks-playground');
     cycle.stop();
     sound.stopFireworks();
     sky.celebrationShow = null;
@@ -861,7 +947,7 @@ document.addEventListener('visibilitychange', () => {
 stage.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button || button.id === 'wake-tiny' || button.disabled || transitioning) return;
-  if (button.id !== 'charge-button') sound.cue('tap');
+  if (button.id !== 'charge-button' && button.id !== 'firework-button') sound.cue('tap');
   if (button.dataset.go) go(button.dataset.go);
 });
 for (const id of ['#opening-envelope', '#delivery']) {

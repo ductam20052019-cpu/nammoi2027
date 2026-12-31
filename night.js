@@ -50,8 +50,21 @@ export class NightEffects {
       '#a7daff',
       normalizeHex(palette.cream),
     ];
+    this.festiveColors = [
+      '#ff6f9c',
+      '#ff92df',
+      '#5ef2e4',
+      '#7bf7a8',
+      '#79c4ff',
+      '#ffa057',
+      '#ffd866',
+      '#ff7b72',
+      normalizeHex(palette.cream),
+    ];
+    this.patterns = ['starburst', 'heart', 'circular', 'sparkle'];
+    this.patternCursor = 0;
     this.glows = new Map();
-    for (const hex of [...this.palette, '#ffbe73']) {
+    for (const hex of new Set([...this.palette, ...this.festiveColors, '#ffbe73'])) {
       this.glows.set(hex, makeGlowSprite(hex, false));
       this.glows.set(`${hex}:core`, makeGlowSprite(hex, true));
     }
@@ -359,6 +372,93 @@ export class NightEffects {
     return true;
   }
 
+  nextPattern(preferred) {
+    if (preferred) return preferred;
+    const pick = this.patterns[this.patternCursor % this.patterns.length];
+    this.patternCursor++;
+    return pick;
+  }
+
+  pickFestivePair(pattern) {
+    if (pattern === 'heart') {
+      const hearts = [
+        ['#ff6f9c', '#ffd866'],
+        ['#ff92df', '#fff7e8'],
+        ['#ff7b72', '#ff92df'],
+      ];
+      return hearts[Math.floor(Math.random() * hearts.length)];
+    }
+    const pool = this.festiveColors;
+    const mainIdx = Math.floor(Math.random() * (pool.length - 1));
+    const accentIdx = (mainIdx + 2 + Math.floor(Math.random() * 4)) % (pool.length - 1);
+    return [pool[mainIdx], pool[accentIdx]];
+  }
+
+  launchAt(px, py, options = {}) {
+    if (this.reduced.matches || !this.context || !this.w || !this.h) return false;
+    const maxRockets = this.lite ? 14 : 26;
+    if (this.rockets.length >= maxRockets) this.rockets.shift();
+
+    const targetX = clamp(px / this.w, 0.04, 0.96);
+    const targetY = clamp(py / this.h, 0.06, 0.88);
+    const pattern = this.nextPattern(options.pattern);
+    const [color, accent] = this.pickFestivePair(pattern);
+    const startX = clamp(targetX + random(-0.14, 0.14), 0.05, 0.95);
+    const startY = clamp(Math.max(targetY + random(0.28, 0.44), 0.78), 0.76, 0.96);
+    const distance = Math.hypot(targetX - startX, targetY - startY);
+    const duration = clamp(0.34 + distance * 0.42 + random(-0.04, 0.06), 0.32, 0.68);
+    const delay = options.delay ?? 0;
+
+    if (!delay) this.sparks(px, py, this.lite ? 5 : 8, 0.55);
+
+    const pan = clamp(targetX * 2 - 1, -0.9, 0.9);
+    if (!delay) {
+      try { options.cue?.('launch', pan, 0.38); } catch {}
+    }
+
+    this.rockets.push({
+      x: targetX,
+      y: targetY,
+      sx: startX,
+      sy: startY,
+      px: startX * this.w,
+      py: startY * this.h,
+      delay,
+      duration,
+      age: 0,
+      sparkTimer: 0,
+      color,
+      accent,
+      pattern,
+      sizeScale: options.sizeScale ?? random(0.86, 1.26),
+      curve: random(-24, 24),
+      cue: options.cue || null,
+      launchCued: !delay,
+      grand: true,
+      interactive: true,
+    });
+    return true;
+  }
+
+  launchSalvo(cue) {
+    if (this.reduced.matches || !this.context || !this.w || !this.h) return 0;
+    const count = this.lite ? 4 : 5;
+    const batchPatterns = ['starburst', 'heart', 'circular', 'sparkle', this.nextPattern()];
+    for (let i = 0; i < count; i++) {
+      const slotMin = 0.12 + (i / count) * 0.72;
+      const slotMax = slotMin + 0.72 / count;
+      const px = clamp(random(slotMin, slotMax), 0.10, 0.90) * this.w;
+      const py = random(0.13, 0.45) * this.h;
+      this.launchAt(px, py, {
+        delay: i * random(0.09, 0.14),
+        pattern: batchPatterns[i % batchPatterns.length],
+        sizeScale: random(0.92, 1.28),
+        cue,
+      });
+    }
+    return count;
+  }
+
   fireworks(grand = false) {
     if (this.reduced.matches || !this.context) return;
     const positions = grand
@@ -410,41 +510,153 @@ export class NightEffects {
   }
 
   burst(rocket) {
-    const count = this.lite ? 38 : 78;
     const x = rocket.x * this.w;
     const y = rocket.y * this.h;
-    const scale = clamp(Math.min(this.w, this.h) / 540, 0.64, 1.24) * (rocket.grand ? 1.18 : 0.98);
-    const style = rocket.style;
+    const baseScale = clamp(Math.min(this.w, this.h) / 540, 0.64, 1.24)
+      * (rocket.grand ? 1.14 : 0.98)
+      * (rocket.sizeScale || 1);
+    const pattern = rocket.pattern || null;
+    const pan = clamp(rocket.x * 2 - 1, -0.9, 0.9);
+
+    if (rocket.cue) {
+      try {
+        rocket.cue('boom', pan, 0.56);
+        if (pattern === 'sparkle' || pattern === 'starburst') {
+          rocket.cue('crackle', pan, 0.40);
+        }
+      } catch {}
+    }
 
     this.bursts.push({
       x,
       y,
       age: 0,
-      life: rocket.grand ? 0.82 : 0.66,
+      life: rocket.grand ? 0.84 : 0.66,
       color: rocket.color,
       accent: rocket.accent,
-      scale,
+      scale: baseScale,
     });
 
+    if (pattern === 'heart') {
+      const count = this.lite ? 44 : 82;
+      const tilt = random(-0.24, 0.24);
+      const cosT = Math.cos(tilt);
+      const sinT = Math.sin(tilt);
+      for (let i = 0; i < count; i++) {
+        const t = (i / count) * TAU;
+        const rawX = Math.pow(Math.sin(t), 3);
+        const rawY = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16;
+        const rx = rawX * cosT - rawY * sinT;
+        const ry = rawX * sinT + rawY * cosT;
+        const ringMul = i % 5 === 0 ? 0.56 : random(0.95, 1.04);
+        const speed = 215 * baseScale * ringMul;
+        const color = i % 5 === 0 ? rocket.accent : i % 8 === 0 ? this.palette[4] : rocket.color;
+        this.bits.push({
+          x, y, px: x, py: y, ox: x, oy: y,
+          vx: rx * speed,
+          vy: ry * speed,
+          drag: 2.35,
+          gravity: 52,
+          life: random(1.18, 1.85),
+          age: 0,
+          color,
+          tipColor: rocket.accent,
+          size: random(1.25, 2.35),
+          trailMul: 1.38,
+          strobe: i % 3 === 0,
+          reflect: i % 2 === 0,
+          phase: random(0, TAU),
+          kind: 'firework',
+        });
+      }
+      return;
+    }
+
+    if (pattern === 'starburst') {
+      const count = this.lite ? 46 : 88;
+      const points = Math.random() < 0.5 ? 5 : 6;
+      const rot = random(0, TAU);
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * TAU;
+        const spike = 0.44 + 0.64 * Math.pow(Math.abs(Math.cos(points * a * 0.5)), 1.6);
+        const angle = a + rot + random(-0.025, 0.025);
+        const inner = i % 4 === 0;
+        const speed = (inner ? 130 : 248 * spike) * baseScale * random(0.94, 1.06);
+        const color = inner ? rocket.accent : spike > 0.88 ? this.palette[4] : rocket.color;
+        this.bits.push({
+          x, y, px: x, py: y, ox: x, oy: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          drag: 2.25,
+          gravity: 64,
+          life: random(1.1, 1.82),
+          age: 0,
+          color,
+          tipColor: rocket.accent,
+          size: random(1.1, 2.3),
+          trailMul: 1.5,
+          strobe: true,
+          reflect: i % 2 === 0,
+          phase: random(0, TAU),
+          kind: 'firework',
+        });
+      }
+      return;
+    }
+
+    if (pattern === 'circular') {
+      const outerCount = this.lite ? 34 : 62;
+      const innerCount = this.lite ? 16 : 28;
+      const rot = random(0, TAU);
+      for (let i = 0; i < outerCount + innerCount; i++) {
+        const isInner = i >= outerCount;
+        const idx = isInner ? i - outerCount : i;
+        const total = isInner ? innerCount : outerCount;
+        const angle = rot + (idx / total) * TAU + random(-0.02, 0.02);
+        const speed = (isInner ? 128 : 228) * baseScale * random(0.96, 1.04);
+        const color = isInner ? rocket.accent : idx % 6 === 0 ? this.palette[4] : rocket.color;
+        this.bits.push({
+          x, y, px: x, py: y, ox: x, oy: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          drag: 2.35,
+          gravity: 58,
+          life: isInner ? random(0.95, 1.45) : random(1.18, 1.85),
+          age: 0,
+          color,
+          tipColor: isInner ? this.palette[4] : rocket.accent,
+          size: random(1.15, 2.25),
+          trailMul: 1.35,
+          strobe: idx % 2 === 0,
+          reflect: i % 2 === 0,
+          phase: random(0, TAU),
+          kind: 'firework',
+        });
+      }
+      return;
+    }
+
+    const count = this.lite ? 40 : 82;
+    const style = pattern === 'sparkle' ? 0 : rocket.style;
     const goldenAngle = 2.39996323;
     const rotOffset = random(0, TAU);
     for (let i = 0; i < count; i++) {
       const inner = style === 1 && i % 4 === 0;
       const willow = style === 0;
-      const strobe = style === 2 && i % 2 === 0;
+      const strobe = (style === 2 || pattern === 'sparkle') && i % 2 === 0;
       const u = 1 - (2 * (i + 0.5)) / count;
       const sphereR = Math.sqrt(Math.max(0.04, 1 - u * u));
       const baseAngle = i * goldenAngle + rotOffset + random(-0.06, 0.06);
       const radial = inner
         ? sphereR * random(0.42, 0.56)
         : (0.28 + 0.72 * sphereR) * random(0.88, 1.08);
-      const speed = (willow ? 245 : 225) * radial * scale;
+      const speed = (willow ? 248 : 225) * radial * baseScale;
       const depth = 0.78 + 0.3 * Math.abs(u);
       const color = inner
         ? this.palette[4]
         : i % 5 === 0
           ? this.palette[4]
-          : i % 4 === 0
+          : i % 3 === 0
             ? rocket.accent
             : rocket.color;
 
@@ -454,14 +666,14 @@ export class NightEffects {
         ox: x, oy: y,
         vx: Math.cos(baseAngle) * speed,
         vy: Math.sin(baseAngle) * speed,
-        drag: willow ? 2.05 : 2.45,
-        gravity: willow ? 88 : 70,
-        life: willow ? random(1.32, 2.2) : inner ? random(0.82, 1.28) : random(1.0, 1.88),
+        drag: willow ? 1.95 : 2.45,
+        gravity: willow ? 84 : 70,
+        life: willow ? random(1.38, 2.25) : inner ? random(0.82, 1.28) : random(1.0, 1.88),
         age: 0,
         color,
-        tipColor: willow ? this.palette[0] : this.palette[4],
-        size: (willow ? random(1.05, 2.15) : random(0.95, 2.2)) * depth,
-        trailMul: willow ? 1.65 : 1.2,
+        tipColor: willow ? rocket.accent : this.palette[4],
+        size: (willow ? random(1.1, 2.25) : random(0.95, 2.2)) * depth,
+        trailMul: pattern === 'sparkle' ? 1.9 : willow ? 1.65 : 1.2,
         strobe,
         reflect: i % 2 === 0,
         phase: random(0, TAU),
@@ -531,7 +743,7 @@ export class NightEffects {
       this.celebrationShow = null;
     }
 
-    const limit = this.lite ? 420 : 1050;
+    const limit = this.lite ? 460 : 1100;
     if (this.bits.length > limit) this.bits.splice(0, this.bits.length - limit);
     let write = 0;
     for (let i = 0; i < this.bits.length; i++) {
@@ -586,14 +798,19 @@ export class NightEffects {
         this.rockets[write++] = r;
         continue;
       }
+      if (r.cue && !r.launchCued) {
+        r.launchCued = true;
+        try { r.cue('launch', clamp(r.x * 2 - 1, -0.9, 0.9), 0.34); } catch {}
+      }
       if (phase >= 1) {
         this.burst(r);
         continue;
       }
 
       const ease = 1 - Math.pow(1 - phase, 2.2);
+      const arc = (r.curve || 0) * Math.sin(phase * Math.PI);
       const wobble = Math.sin(phase * 11 + r.delay * 5) * 2.4 * (1 - phase);
-      const x = (r.sx + (r.x - r.sx) * phase) * w + wobble;
+      const x = (r.sx + (r.x - r.sx) * phase) * w + wobble + arc;
       const y = (r.sy + (r.y - r.sy) * ease) * h;
       const dx = x - r.px;
       const dy = y - r.py;
@@ -627,20 +844,20 @@ export class NightEffects {
       }
 
       r.sparkTimer += dt;
-      if (r.sparkTimer > (this.lite ? 0.055 : 0.036)) {
+      if (r.sparkTimer > (this.lite ? 0.05 : 0.032)) {
         r.sparkTimer = 0;
         this.bits.push({
-          x: x + random(-1.5, 1.5),
+          x: x + random(-1.8, 1.8),
           y: y + random(0, 3),
           px: x, py: y,
-          vx: random(-16, 16) - dx * 2,
-          vy: random(12, 42),
+          vx: random(-20, 20) - dx * 2,
+          vy: random(14, 46),
           drag: 2.2,
           gravity: 55,
-          life: random(0.22, 0.44),
+          life: random(0.24, 0.5),
           age: 0,
-          color: this.palette[0],
-          size: random(0.8, 1.5),
+          color: r.interactive && Math.random() < 0.65 ? r.accent : r.color,
+          size: random(0.9, 1.75),
           kind: 'spark',
         });
       }

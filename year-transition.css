@@ -1,27 +1,116 @@
+/* ==========================================================================
+   FULL-BLEED CELEBRATION SCENE (No decorative double border or corner lines)
+   ========================================================================== */
+.film:has(#stage[data-scene="countdown"] #celebration:not([hidden])) {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+
+.film:has(#stage[data-scene="countdown"] #celebration:not([hidden])) .top {
+  position: absolute;
+  z-index: 12;
+  inset: 0 0 auto;
+  width: min(100%, 1360px);
+  margin-inline: auto;
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 10px max(18px, env(safe-area-inset-left));
+}
+
+#stage[data-scene="countdown"]:has(#celebration:not([hidden])) {
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  border: 0;
+  border-radius: 0;
+}
+
+#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .frame {
+  display: none;
+}
+
+#stage[data-scene="countdown"] #countdown:has(#celebration:not([hidden])) {
+  padding: calc(max(14px, env(safe-area-inset-top)) + 52px)
+           max(18px, env(safe-area-inset-right))
+           calc(max(20px, env(safe-area-inset-bottom)) + 18px)
+           max(18px, env(safe-area-inset-left));
+}
+
+/* Simplify Tiny in celebration: remove circular halo rings & 3D shell clash, show compact animated visor eyes + bubble */
+#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set {
+  width: 68px;
+  height: 46px;
+  aspect-ratio: auto;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  opacity: .92;
+}
+#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set :is(.halo, .halo-outer, .constellation, .tiny-shadow) {
+  display: none;
+}
+#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set .robot-shell {
+  opacity: 0;
+}
+#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set .tiny-bob {
+  inset: 0;
+}
+#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set .tiny {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set .tiny-face {
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(11, 13, 33, .74);
+  border: 1.5px solid rgba(168, 243, 242, .30);
+  box-shadow: 0 6px 18px rgba(5, 4, 18, .48), inset 0 0 12px rgba(168, 243, 242, .10);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+#stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set :is(.tiny-speech, .tiny-quip) {
+  bottom: calc(100% + 10px);
+  right: 0;
+}
+
 .celebration:has(.year-act) {
-  padding-bottom: 0;
-  grid-template-rows: 1.5rem auto minmax(4.5rem, auto);
+  padding-bottom: clamp(18px, 4.5vh, 48px);
+  gap: clamp(8px, 1.8vh, 14px);
+  grid-template-rows: 1.5rem auto auto;
 }
 
 .year-act {
-  --goat-standoff: .78em;
+  --goat-standoff: .96em;
   width: 100%;
   display: grid;
   place-items: center;
-  min-height: clamp(185px, 39vw, 330px);
+  min-height: clamp(148px, 27vw, 248px);
   overflow: visible;
 }
 
-/* Keep "202" rock-solid stationary across all phases; slight optical offset centers "2027 + Goat". */
+/* Keep "202" rock-solid stationary; cheerful, rounded, soft cream-to-gold typography without heavy orange extrusion. */
 .year-act .year {
   display: flex;
   align-items: baseline;
   margin: 0;
-  font: 600 clamp(2.9rem, 12.6vw, 9.5rem)/1 var(--body, sans-serif);
-  color: #fff2cd;
-  letter-spacing: -.065em;
-  text-shadow: 0 .055em 0 #956bd1, 0 .08em .13em #110c2b;
-  transform: translateX(-.22em);
+  font: 600 clamp(3rem, 12.6vw, 9.4rem)/1 var(--body, sans-serif);
+  color: #fff3c8;
+  letter-spacing: -.06em;
+  text-shadow: none;
+  transform: translateX(-.15em);
+}
+
+.year-prefix,
+.year-six,
+.year-seven {
+  background: linear-gradient(180deg, #fffef6 8%, #fff1c1 54%, #ffd87a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: .018em #fff3c4;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 .024em 0 #d99b4e) drop-shadow(0 .06em .16em rgba(15, 9, 32, .44));
 }
 
 .year-prefix {
@@ -34,7 +123,7 @@
   position: relative;
   width: .71em;
   text-align: left;
-  color: #ffe789;
+  color: #ffe899;
   isolation: isolate;
 }
 
@@ -52,30 +141,35 @@
 }
 
 .year-seven {
-  color: #ffe896;
-  text-shadow: 0 .055em 0 #8a63cc, 0 .08em .14em #110c2b, 0 0 .22em #a4f7e059;
+  background: linear-gradient(180deg, #fffef7 6%, #ffefb7 50%, #ffd269 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: .018em #ffefb8;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 .024em 0 #d99b4e) drop-shadow(0 .06em .18em rgba(15, 9, 32, .44));
   visibility: hidden;
   transform-origin: 50% 88%;
 }
 
-/* Character stages & ground shadows */
+/* Character stages & ground shadows (Goat positioned closer to digit 7 for balanced lockup) */
 .year-horse,
 .goat-stage {
   pointer-events: none;
   position: absolute;
-  width: .88em;
+  width: .86em;
 }
 
 .year-horse {
-  left: .68em;
-  bottom: -.06em;
+  left: .64em;
+  bottom: -.05em;
   transform-origin: 50% 88%;
 }
 
 .goat-stage {
-  left: .72em;
-  bottom: -.08em;
-  height: .84em;
+  left: .48em;
+  bottom: -.06em;
+  height: .82em;
   visibility: hidden;
 }
 
@@ -116,7 +210,7 @@
 }
 
 /* SVG articulated joints */
-.year-act :is([data-leg], .horse-tail, .horse-ear, .horse-eyes, .goat-tail, .goat-ears) {
+.year-act :is([data-leg], .horse-tail, .horse-ear, .horse-eyes, .goat-tail, .goat-ears, .goat-eyes-normal) {
   transform-box: view-box;
   transform-origin: var(--joint);
 }
@@ -510,12 +604,28 @@
   transform: translateX(0);
 }
 
-[data-phase="drop"] .year-goat :is(.goat-smile, .goat-eyes-normal, .goat-brows-calm, .goat-brows-sneak),
-[data-phase="complete"] .year-goat :is(.goat-smile, .goat-eyes-normal, .goat-brows-calm, .goat-brows-sneak) {
+[data-phase="drop"] .year-goat :is(.goat-smile, .goat-eyes-normal, .goat-brows-calm, .goat-brows-sneak) {
   visibility: hidden;
 }
-[data-phase="drop"] .year-goat :is(.goat-grin, .goat-eyes-happy),
-[data-phase="complete"] .year-goat :is(.goat-grin, .goat-eyes-happy) {
+[data-phase="drop"] .year-goat :is(.goat-grin, .goat-eyes-happy) {
+  visibility: visible;
+}
+
+/* In completed idle, show cute blinking chibi eyes + playful smile; switch to ^ ^ happy arcs during tricks! */
+[data-phase="complete"] .year-goat :is(.goat-smile, .goat-brows-sneak, .goat-eyes-happy) {
+  visibility: hidden;
+}
+[data-phase="complete"] .year-goat :is(.goat-grin, .goat-eyes-normal, .goat-brows-calm) {
+  visibility: visible;
+}
+[data-phase="complete"] .year-goat .goat-eyes-normal {
+  animation: year-goat-blink 4.6s ease-in-out infinite;
+}
+[data-phase="complete"] .goat-stage[data-trick] .year-goat .goat-eyes-normal {
+  visibility: hidden;
+  animation: none;
+}
+[data-phase="complete"] .goat-stage[data-trick] .year-goat .goat-eyes-happy {
   visibility: visible;
 }
 
@@ -547,15 +657,157 @@
   animation: year-note-float 950ms 480ms ease-out both;
 }
 
-/* Alive celebratory idle beside 2027 */
+/* Alive celebratory idle & interactive tricks beside 2027 */
+[data-phase="complete"] .goat-stage {
+  pointer-events: auto;
+  cursor: pointer;
+}
 [data-phase="complete"] .year-goat {
-  animation: year-goat-celebrate-idle 1500ms ease-in-out infinite;
+  animation: year-goat-celebrate-idle 1850ms ease-in-out infinite;
+}
+[data-phase="complete"] .goat-shadow {
+  animation: year-goat-idle-shadow 1850ms ease-in-out infinite;
 }
 [data-phase="complete"] .year-goat .sprite-head {
-  animation: year-goat-idle-nod 1500ms ease-in-out infinite;
+  animation: year-goat-idle-nod 2400ms ease-in-out infinite;
+}
+[data-phase="complete"] .year-goat .goat-ears {
+  animation: year-dance-ears 2400ms ease-in-out infinite;
 }
 [data-phase="complete"] .year-goat .goat-tail {
-  animation: year-tail-wag-fast 360ms ease-in-out infinite alternate;
+  animation: year-tail-wag-fast 460ms ease-in-out infinite alternate;
+}
+
+/* Interactive Goat Click & Firework Cheer Tricks */
+[data-phase="complete"] .goat-stage[data-trick="cheer"] .year-goat {
+  animation: goat-trick-cheer 560ms cubic-bezier(.24, 1.38, .42, 1) both;
+}
+[data-phase="complete"] .goat-stage[data-trick="jump"] .year-goat {
+  animation: goat-trick-jump 780ms cubic-bezier(.22, 1.32, .4, 1) both;
+}
+[data-phase="complete"] .goat-stage[data-trick="jig"] .year-goat {
+  animation: goat-trick-jig 960ms ease-in-out both;
+}
+[data-phase="complete"] .goat-stage[data-trick="buck"] .year-goat {
+  animation: goat-trick-buck 760ms cubic-bezier(.2, 1.25, .38, 1) both;
+}
+[data-phase="complete"] .goat-stage[data-trick] .year-goat :is([data-leg="front-near"], [data-leg="back-far"]) {
+  animation: year-dance-leg-a 260ms ease-in-out 3;
+}
+[data-phase="complete"] .goat-stage[data-trick] .year-goat :is([data-leg="front-far"], [data-leg="back-near"]) {
+  animation: year-dance-leg-b 260ms ease-in-out 3;
+}
+[data-phase="complete"] .goat-stage[data-trick] .goat-notes i:nth-child(1) {
+  animation: year-note-float 820ms ease-out both;
+}
+[data-phase="complete"] .goat-stage[data-trick] .goat-notes i:nth-child(2) {
+  animation: year-note-float 820ms 140ms ease-out both;
+}
+[data-phase="complete"] .goat-stage .goat-bubble.is-quip {
+  visibility: visible;
+  opacity: 1;
+  animation: goat-quip-pop 2100ms ease-out both;
+}
+
+/* Interactive Fireworks Playground Controls & Hint */
+.stage.fireworks-playground {
+  cursor: crosshair;
+}
+.stage.fireworks-playground :is(button, a, .goat-stage) {
+  cursor: pointer;
+}
+
+.celebration-controls {
+  display: grid;
+  justify-items: center;
+  gap: 13px;
+  width: 100%;
+  margin-top: -4px;
+}
+
+.celebration-actions {
+  gap: 12px;
+}
+
+.firework-hint {
+  pointer-events: none;
+  color: #ffefc8d6;
+  font: 400 clamp(.74rem, 1.8vw, .86rem)/1.35 var(--body, sans-serif);
+  letter-spacing: .015em;
+  text-shadow: 0 2px 12px #090518cc;
+  animation: firework-hint-glow 3.4s ease-in-out infinite;
+}
+
+/* Button Hierarchy: Primary (Bắn pháo hoa), Secondary (Nhận lời chúc), Tertiary (Xem lại) */
+.firework-button {
+  min-height: 45px;
+  padding: .56rem 1.12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  border-radius: 999px;
+  border: 1px solid #fff0be;
+  background: linear-gradient(115deg, #fff0ba, #ffd37b 55%, #ffb669);
+  color: #29182c;
+  font-size: .83rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+  box-shadow: 0 6px 22px rgba(255, 190, 102, .26), inset 0 1px 8px rgba(255, 252, 238, .65);
+  transition: transform .18s cubic-bezier(.24, 1.4, .44, 1), box-shadow .2s, filter .2s;
+}
+.firework-button .firework-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+}
+.firework-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 26px rgba(255, 196, 112, .38), inset 0 1px 10px rgba(255, 252, 238, .8);
+  filter: brightness(1.03);
+}
+.firework-button:active {
+  transform: scale(.96);
+}
+.firework-button:focus-visible {
+  outline: 2px solid var(--visor);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px #a8f3f226;
+}
+
+.celebrating .celebration #flight-next {
+  min-height: 45px;
+  padding: .56rem 1.08rem;
+  gap: .55rem;
+  background: rgba(255, 245, 222, .13);
+  color: #fff6e3;
+  border: 1px solid rgba(255, 232, 180, .52);
+  box-shadow: 0 4px 16px rgba(8, 5, 22, .36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.celebrating .celebration #flight-next:hover {
+  background: rgba(255, 245, 222, .22);
+  border-color: rgba(255, 236, 190, .82);
+  transform: translateY(-2px);
+}
+
+.celebrating .celebration #celebration-experience {
+  min-height: 45px;
+  padding: .54rem .98rem;
+  background: rgba(17, 14, 38, .48);
+  color: #dcd3eed9;
+  border: 1px solid rgba(224, 210, 255, .20);
+  font-weight: 500;
+}
+.celebrating .celebration #celebration-experience:hover {
+  background: rgba(36, 29, 68, .68);
+  color: #fff7e8;
+  border-color: rgba(245, 215, 142, .45);
 }
 
 /* ==========================================================================
@@ -909,41 +1161,108 @@
 }
 
 @keyframes year-goat-celebrate-idle {
-  0%, 100% { transform: translateY(0) scale(1.02, .98) rotate(-1.5deg); }
-  50% { transform: translateY(-.055em) scale(.98, 1.03) rotate(2.5deg); }
+  0%, 100% { transform: translateY(0) scale(1.02, .98) rotate(-1deg); }
+  48% { transform: translateY(-.065em) scale(.98, 1.03) rotate(2deg); }
+}
+
+@keyframes year-goat-idle-shadow {
+  0%, 100% { transform: scaleX(1.05); opacity: .88; }
+  48% { transform: scaleX(.86); opacity: .62; }
+}
+
+@keyframes year-goat-blink {
+  0%, 44%, 50%, 90%, 95%, 100% { transform: scaleY(1); }
+  47%, 92.5% { transform: scaleY(.10); }
 }
 
 @keyframes year-goat-idle-nod {
-  0%, 100% { transform: rotate(-4deg); }
-  50% { transform: rotate(6deg); }
+  0%, 100% { transform: rotate(-3.5deg); }
+  50% { transform: rotate(5deg) translateY(-1.5%); }
+}
+
+@keyframes goat-trick-cheer {
+  0%, 100% { transform: none; }
+  22% { transform: translateY(.03em) scale(1.09, .90); }
+  54% { transform: translateY(-.19em) scale(.95, 1.07) rotate(-7deg); }
+  82% { transform: translateY(.02em) scale(1.05, .95) rotate(4deg); }
+}
+
+@keyframes goat-trick-jump {
+  0%, 100% { transform: translateY(0) scale(1); }
+  16% { transform: translateY(.04em) scale(1.14, .85); }
+  44% { transform: translate(-.05em, -.36em) scale(.92, 1.12) rotate(-14deg); }
+  68% { transform: translate(.04em, -.22em) scale(.96, 1.05) rotate(12deg); }
+  86% { transform: translateY(.03em) scale(1.08, .92); }
+}
+
+@keyframes goat-trick-jig {
+  0%, 100% { transform: none; }
+  18% { transform: translate(-.10em, -.22em) rotate(-16deg) scale(.94, 1.08); }
+  36% { transform: translate(0, .03em) scale(1.12, .88); }
+  56% { transform: translate(.10em, -.24em) rotate(16deg) scale(.94, 1.08); }
+  76% { transform: translate(-.04em, -.14em) rotate(-9deg); }
+  90% { transform: translate(0, .02em) scale(1.06, .94); }
+}
+
+@keyframes goat-trick-buck {
+  0%, 100% { transform: none; }
+  18% { transform: translateY(.04em) scale(1.12, .86) rotate(-8deg); }
+  42% { transform: translate(.03em, -.26em) rotate(19deg) scale(.95, 1.07); }
+  72% { transform: translate(-.02em, -.12em) rotate(-10deg); }
+  88% { transform: translateY(.02em) scale(1.07, .93); }
+}
+
+@keyframes goat-quip-pop {
+  0% { opacity: 0; transform: translateY(7px) scale(.55); }
+  14%, 78% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-5px) scale(.8); }
+}
+
+@keyframes firework-hint-glow {
+  0%, 100% { opacity: .78; }
+  50% { opacity: 1; }
+}
+
+@media (min-width: 850px) {
+  .film:has(#stage[data-scene="countdown"] #celebration:not([hidden])) .top {
+    padding: max(22px, env(safe-area-inset-top)) max(40px, env(safe-area-inset-right)) 12px max(40px, env(safe-area-inset-left));
+  }
+  #stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set {
+    width: 78px;
+    height: 52px;
+    right: max(28px, env(safe-area-inset-right));
+    bottom: max(24px, env(safe-area-inset-bottom));
+  }
 }
 
 @media (max-width: 600px) {
   .celebration:has(.year-act) {
-    grid-template-rows: 1.5rem auto minmax(5.8rem, auto);
+    padding-bottom: clamp(24px, 6vh, 52px);
+    grid-template-rows: 1.5rem auto auto;
   }
   .year-act {
-    --goat-standoff: .66em;
+    --goat-standoff: .84em;
+    min-height: clamp(136px, 34vw, 185px);
   }
   .year-act .year {
-    font-size: clamp(2.8rem, 12.4vw, 4.4rem);
-    transform: translateX(-.26em);
+    font-size: clamp(3rem, 13.5vw, 4.6rem);
+    transform: translateX(-.18em);
   }
   .year-horse,
   .goat-stage {
     width: .78em;
   }
   .year-horse {
-    left: .63em;
-    bottom: -.06em;
+    left: .60em;
+    bottom: -.05em;
   }
   .horse-shadow {
-    left: .72em;
+    left: .69em;
     width: .56em;
   }
   .goat-stage {
-    left: .67em;
-    bottom: -.08em;
+    left: .45em;
+    bottom: -.06em;
   }
   .horse-bubble {
     right: -.88em;
@@ -965,6 +1284,44 @@
     bottom: .03em;
     width: .70em;
     height: .70em;
+  }
+  .celebration-controls {
+    gap: 11px;
+  }
+  .celebration-actions {
+    gap: 9px;
+  }
+  .celebration-actions :is(.firework-button, #flight-next, #celebration-experience) {
+    min-height: 44px;
+    padding-inline: 1.02rem;
+  }
+}
+
+@media (max-width: 559px) and (max-height: 700px) {
+  .celebration:has(.year-act) {
+    gap: 8px;
+    padding-bottom: 44px;
+    grid-template-rows: 1.25rem auto auto;
+  }
+  .year-act {
+    min-height: 120px;
+  }
+  .celebration-controls {
+    gap: 8px;
+  }
+  .celebration-actions {
+    gap: 7px;
+  }
+  .celebration-actions :is(.firework-button, #flight-next, #celebration-experience) {
+    min-height: 42px;
+    padding: .48rem .94rem;
+    font-size: .77rem;
+  }
+  #stage[data-scene="countdown"]:has(#celebration:not([hidden])) .tiny-set {
+    width: 56px;
+    height: 38px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    right: max(10px, env(safe-area-inset-right));
   }
 }
 

@@ -29,6 +29,13 @@ const ANNOYED_STEPS = [
 
 const FORGIVE_QUIP = 'Thôi, thương bạn nên bỏ qua đó!';
 const WAKE_QUIP = 'Ơ! Tiny tỉnh liền nè!';
+const FIREWORK_QUIPS = [
+  'Bắn nữa đi, năm mới mà!',
+  '2027 phải rực rỡ thế này chứ!',
+  'Trời đêm 2027 lung linh quá!',
+  'Đẹp xỉu luôn bạn ơi!',
+];
+const BUDGET_QUIP = 'Từ từ, hết ngân sách pháo hoa rồi!';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -67,6 +74,9 @@ export class TinyCharacter {
     this.lastInteractionAt = 0;
     this.lastBubbleAt = -Infinity;
     this.lastQuip = '';
+    this.fireworkInteractions = 0;
+    this.lastFireworkQuipAt = -Infinity;
+    this.lastFireworkBounceAt = -Infinity;
     this.tapTimes = [];
     this.annoyedCooldownUntil = 0;
     this.activePress = null;
@@ -506,6 +516,7 @@ export class TinyCharacter {
   }
 
   onFireworksCelebration() {
+    this.fireworkInteractions = 0;
     this.setMood('dancing', {
       action: 'act-joy',
       actionMs: 820,
@@ -513,6 +524,39 @@ export class TinyCharacter {
       particleCount: 4,
       lockMs: 2500,
     });
+  }
+
+  onInteractiveFirework(clientX, clientY, salvo = false) {
+    if (this.scene !== 'countdown') return;
+    this.stopZzzLoop();
+    this.resetInactivity();
+    this.fireworkInteractions += salvo ? 2 : 1;
+
+    if (Number.isFinite(clientX) && Number.isFinite(clientY) && !this.motion.matches) {
+      this.applyGazeTowards(clientX, clientY);
+    }
+
+    const now = performance.now();
+    if (now - this.lastFireworkBounceAt > 520) {
+      this.lastFireworkBounceAt = now;
+      this.setTemporaryState(salvo ? 'dancing' : 'happy', 1750);
+      this.triggerAction(salvo ? 'act-joy' : 'act-bounce', salvo ? 700 : 520);
+      this.spawnParticles(Math.random() < 0.45 ? 'heart' : 'spark', salvo ? 3 : 2);
+    }
+
+    // Occasionally show playful non-repetitive dialogue without cluttering the sky
+    const shouldSpeak =
+      this.fireworkInteractions === 1 ||
+      this.fireworkInteractions === 5 ||
+      (this.fireworkInteractions > 5 && this.fireworkInteractions % 4 === 0);
+
+    if (shouldSpeak && now - this.lastFireworkQuipAt > 2800) {
+      this.lastFireworkQuipAt = now;
+      const line = (this.fireworkInteractions >= 5 && this.fireworkInteractions % 8 === 5)
+        ? BUDGET_QUIP
+        : this.pickQuip(FIREWORK_QUIPS);
+      this.say(line, 2300, true);
+    }
   }
 
   onLetterOpened() {

@@ -182,16 +182,17 @@ export class Soundtrack {
     }, 950);
   }
 
-  firework(name, pan = 0, amount = 1) {
+  firework(name, pan = 0, amount = 1, subtle = false) {
     if (this.muted || document.hidden || this.context?.state !== 'running' || !this.effectsGain) return;
     const buffer = this.fireworkBuffers.get(name);
     if (!buffer || !this.fireworkBus) {
       // Nonblocking fallback for delayed decoding or browsers without audio assets.
-      if (name === 'boom') this.cue('fireworks');
+      if (name === 'boom') this.cue(subtle ? 'firework-pop' : 'fireworks', amount);
+      else if (subtle && name === 'launch') this.cue('firework-launch', amount);
       return;
     }
     if (this.fireworkVoices.size >= 10) return;
-    if (name === 'boom') this.duckMusic();
+    if (name === 'boom' && !subtle) this.duckMusic();
     const source = this.context.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = name === 'launch' ? .94 + Math.random() * .15 : .92 + Math.random() * .16;
@@ -233,6 +234,12 @@ export class Soundtrack {
       this.noise(now, .48, 115, .58);
       this.noise(now + .095, .58, 1700, .28);
       this.noise(now + .39, .39, 210, .37);
+    } else if (name === 'firework-launch') {
+      this.tone(now, 310, 740, .14, .06);
+      this.noise(now, .12, 1800, .05);
+    } else if (name === 'firework-pop') {
+      this.noise(now, .22, 165, .26);
+      this.noise(now + .04, .28, 1950, .14);
     } else if (name === 'year-sneak') {
       const pitch = 310 + (intensity % 3) * 65;
       this.tone(now, pitch, pitch * 1.28, .055, .075);

@@ -559,3 +559,86 @@ test('Tiny reacts to taps, double taps, repeated taps, long press, inactivity, a
   assert.ok(await speech.evaluate(el => el.classList.contains('is-visible')));
   assert.deepEqual(errors, []);
 });
+
+test('interactive 2027 fireworks playground launches exact-coordinate and salvo fireworks, goat tricks and cleans up', async t => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  t.after(() => page.close());
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+
+  await page.clock.install({ time: new Date('2027-01-01T00:05:00+07:00') });
+  await page.goto(url);
+  await page.evaluate(async () => {
+    const { NightEffects } = await import('./night.js?v=2027-playground-1');
+    window.launchedCoords = [];
+    const origLaunchAt = NightEffects.prototype.launchAt;
+    NightEffects.prototype.launchAt = function (px, py, opts) {
+      window.launchedCoords.push({ px, py, pattern: opts?.pattern || 'cycle' });
+      window.lastSky = this;
+      return origLaunchAt.call(this, px, py, opts);
+    };
+  });
+
+  await reachClock(page);
+  await page.clock.runFor(6000);
+  await page.locator('#year-act[data-phase="complete"]').waitFor();
+
+  // Full-bleed celebration without decorative double border frame or Tiny circular halo
+  assert.equal(await page.locator('#stage .frame').isVisible(), false);
+  assert.equal(await page.locator('#stage').evaluate(el => getComputedStyle(el).borderTopWidth), '0px');
+  assert.equal(await page.locator('.tiny-set .halo').first().isVisible(), false);
+
+  // Soft cream-to-gold 2027 typography (no heavy purple or thick orange text-shadow)
+  const yearShadow = await page.locator('#new-year').evaluate(el => getComputedStyle(el).textShadow);
+  assert.equal(yearShadow, 'none');
+
+  // Subtle instruction & prominent firework button with inline SVG icon (no emoji)
+  await page.locator('#firework-hint').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#firework-hint').textContent(), 'Chạm vào bầu trời để bắn pháo hoa!');
+  const fwBtn = page.locator('#firework-button');
+  await fwBtn.waitFor({ state: 'visible' });
+  assert.match(await fwBtn.textContent(), /Bắn pháo hoa/);
+  assert.equal(await fwBtn.locator('svg.firework-icon').count(), 1);
+  assert.equal(/🎆/.test(await fwBtn.textContent()), false);
+
+  // Exact-coordinate sky click launches firework at exact canvas coordinates
+  const stageBox = await page.locator('#stage').boundingBox();
+  const clickX = stageBox.x + 260;
+  const clickY = stageBox.y + 180;
+  await page.mouse.click(clickX, clickY);
+  const firstShot = await page.evaluate(() => window.launchedCoords[0]);
+  assert.ok(Math.abs(firstShot.px - 260) <= 2);
+  assert.ok(Math.abs(firstShot.py - 180) <= 2);
+
+  // Tiny reacts happily with playful Vietnamese firework dialogue
+  assert.equal(await page.locator('.tiny-set').getAttribute('data-tiny-state'), 'happy');
+  assert.ok(await page.locator('.tiny-speech').evaluate(el => el.classList.contains('is-visible')));
+
+  // Prominent button press launches multiple colorful fireworks across the sky (including heart & starburst)
+  await fwBtn.click();
+  const afterSalvo = await page.evaluate(() => window.launchedCoords);
+  assert.ok(afterSalvo.length >= 6);
+  assert.ok(afterSalvo.some(s => s.pattern === 'heart') && afterSalvo.some(s => s.pattern === 'starburst'));
+
+  // Clicking the goat triggers a funny jumping/dancing trick
+  await page.locator('.goat-stage').click();
+  assert.ok(['jump', 'jig', 'buck'].includes(await page.locator('.goat-stage').getAttribute('data-trick')));
+
+  // Rapid repeated presses stay bounded under particle limit and do not auto-advance scene
+  for (let i = 0; i < 8; i++) await fwBtn.click();
+  await page.clock.runFor(900);
+  const activeCounts = await page.evaluate(() => ({
+    rockets: window.lastSky.rockets.length,
+    bits: window.lastSky.bits.length,
+  }));
+  assert.ok(activeCounts.rockets <= 26);
+  assert.ok(activeCounts.bits <= 1100);
+  await chapter(page, 'countdown');
+
+  // Navigation buttons still work and clean up particles upon leaving scene
+  await page.locator('#flight-next').click();
+  await page.clock.runFor(400);
+  await chapter(page, 'flight');
+  assert.equal(await page.evaluate(() => window.lastSky.rockets.length + window.lastSky.bits.length), 0);
+  assert.deepEqual(errors, []);
+});
