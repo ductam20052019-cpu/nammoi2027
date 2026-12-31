@@ -10,7 +10,7 @@ Chạy lệnh sau từ thư mục gốc của bản mã đang theo nhánh `main`
 python -m http.server 4174 --bind 127.0.0.1 --directory .
 ```
 
-Mở [Tiny trên máy](http://127.0.0.1:4174/). Lệnh này phục vụ trực tiếp thư mục gốc đang mở trong terminal. Đồng bộ worktree đó với `main` trước khi đối chiếu với GitHub Pages. Nếu xem từ thư mục `dist`, chạy lại `node build.mjs` sau mỗi lần cập nhật để lấy JavaScript và tài nguyên mới.
+Mở [Tiny trên máy](http://127.0.0.1:4174/). Lệnh này phục vụ trực tiếp thư mục gốc đang mở trong terminal. Đồng bộ worktree đó với `main` trước khi đối chiếu với Firebase Hosting. Nếu xem từ thư mục `dist`, chạy lại `node build.mjs` sau mỗi lần cập nhật để lấy JavaScript và tài nguyên mới.
 
 ## Kịch bản
 
@@ -65,6 +65,11 @@ node --test tests/countdown.test.mjs
 
 Có thể đặt `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` để dùng Chrome có sẵn. Nếu Playwright nằm ở dự án khác, đặt `TINY_PLAYWRIGHT_MODULE` thành đường dẫn tuyệt đối tới `playwright/index.mjs`. Có thể đặt `TINY_TEST_URL` để thử địa chỉ khác. Trang được phục vụ trực tiếp từ các tệp tĩnh.
 
-## Xuất bản trên GitHub Pages
+## Xuất bản trên Firebase Hosting
 
-GitHub Pages xuất bản từ thư mục gốc của nhánh `main`. Sau khi kiểm thử và đẩy commit lên `main`, theo dõi tác vụ **pages build and deployment** trong GitHub Actions. Đây cũng là địa chỉ mà nút chia sẻ gửi cho người nhận. [Tiny 2027](https://ductam20052019-cpu.github.io/nammoi2027/)
+GitHub lưu mã nguồn trên nhánh `main`. Trang chính thức và liên kết chia sẻ đều dùng [Tiny 2027](https://tiny-giao-thua-2027.web.app/). Sau khi kiểm thử, tạo lại thư mục `dist` rồi triển khai lên site `tiny-giao-thua-2027` trong `firebase.json`.
+
+```sh
+node build.mjs
+firebase deploy --only hosting --project tiny-giao-thua-2027
+```

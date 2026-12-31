@@ -26,7 +26,7 @@ Website chúc năm mới bằng tiếng Việt, ưu tiên thao tác chạm và m
 - Khi mô phỏng trình duyệt thiếu native share và clipboard bị từ chối, trường URL thủ công hiện đúng liên kết có tên người nhận.
 - Safari/WebKit, Messenger và Zalo, âm thanh và hiệu năng trên điện thoại thật còn chờ xác minh. Profile chạm Chromium chưa đại diện cho các trình duyệt hoặc thiết bị đó.
 - Nhạc hiện dùng `assets/audio/spring-in-bloom.mp3` có sẵn từ bản 20/10. Bản nhạc tạo trước đó chưa xuất vào workspace. Các tiếng tương tác chạy bằng Web Audio. [Nguồn tài nguyên](../../README.md#tham-chiếu-và-tài-nguyên)
-- `firebase.json` dùng thư mục gốc làm thư mục công khai và chưa loại `docs/**`. Trước khi xuất bản, Tech Lead kiểm tra danh sách file công khai và tách tài liệu làm việc khỏi artifact. Việc này thuộc bước chuẩn bị phát hành. [Cấu hình Hosting](../../firebase.json)
+- Firebase Hosting phục vụ thư mục `dist` của site `tiny-giao-thua-2027`. Chạy `node build.mjs` để tạo bản phát hành từ danh sách tệp công khai, không bao gồm tài liệu làm việc. [Cấu hình Hosting](../../firebase.json)
 
 ## Mở workspace
 

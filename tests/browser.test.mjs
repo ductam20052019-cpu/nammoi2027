@@ -6,12 +6,21 @@ import config from '../config.js';
 const modulePath = process.env.TINY_PLAYWRIGHT_MODULE;
 const { chromium, devices } = await import(modulePath ? pathToFileURL(modulePath).href : 'playwright');
 const url = process.env.TINY_TEST_URL || 'http://127.0.0.1:4174/';
-const shareUrl = 'https://ductam20052019-cpu.github.io/nammoi2027/';
+const shareUrl = 'https://tiny-giao-thua-2027.web.app/';
 const launch = { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined };
 let browser;
 
 before(async () => { browser = await chromium.launch(launch); });
 after(async () => { await browser?.close(); });
+
+test('canonical and social preview URLs point to the Firebase production site', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.goto(new URL('?to=Tiny', url).href);
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), shareUrl);
+  assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), shareUrl);
+  assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'), shareUrl + 'assets/images/social-preview.jpg');
+});
 
 async function chapter(page, id) {
   await page.locator(`#stage[data-scene="${id}"] #${id}`).waitFor({ state: 'visible' });
