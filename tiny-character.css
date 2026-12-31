@@ -1,0 +1,643 @@
+/* Interactive Tiny Character Rig, States, Gestures, Speech Bubbles & Particles */
+.stage.tiny-hover {
+  cursor: pointer;
+}
+.stage.tiny-pressing {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tiny-bob {
+  animation: tiny-float 5.3s ease-in-out infinite;
+  transform-origin: 50% 88%;
+  will-change: transform;
+}
+
+.tiny-sway {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 88%;
+  animation: tiny-breathe 7.9s ease-in-out infinite;
+}
+
+.tiny {
+  transform: translateX(-50%) rotate(var(--look-tilt, 0deg));
+  transform-origin: 50% 78%;
+  transition: transform 220ms ease-out;
+}
+
+/* Visor Eyes & Expressive Overlays */
+.tiny-eyes {
+  align-items: center;
+}
+
+.tiny-eyes i {
+  position: relative;
+  height: 100%;
+  animation: none;
+  transform-origin: 50% 58%;
+  transition: transform 150ms cubic-bezier(.22, .88, .34, 1.18),
+              border-radius 180ms ease,
+              opacity 150ms ease,
+              clip-path 180ms ease;
+}
+
+.tiny.is-blinking .tiny-eyes i {
+  transform: scaleY(.08) !important;
+  transition-duration: 75ms;
+}
+
+.tiny-eye-arc {
+  position: absolute;
+  inset: -8% -12%;
+  width: 124%;
+  height: 116%;
+  overflow: visible;
+  opacity: 0;
+  transform: scale(.82);
+  transition: opacity 150ms ease, transform 180ms cubic-bezier(.2, .9, .3, 1.2);
+}
+
+.tiny-eye-arc path {
+  fill: none;
+  stroke: #d4ffff;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px #7cfaf4b3);
+}
+
+.tiny-eye-star {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font: 700 .55em/1 Georgia, serif;
+  opacity: 0;
+  transform: scale(.5);
+  transition: opacity 150ms ease, transform 180ms ease;
+  text-shadow: 0 0 6px #ffffff;
+}
+
+/* Mouth variants */
+.tiny-mouth path,
+.tiny-mouth ellipse {
+  display: none;
+}
+.tiny-mouth .mouth-calm {
+  display: initial;
+}
+.tiny-mouth .mouth-surprised,
+.tiny-mouth .mouth-sleepy {
+  fill: #cbfdfa;
+  stroke: none;
+}
+
+.cheek {
+  transition: opacity 220ms ease, transform 220ms ease, background-color 220ms ease;
+}
+
+/* ==========================================================================
+   9 CHARACTER STATES
+   ========================================================================== */
+
+/* 1. IDLE */
+.tiny-set[data-tiny-state="idle"] .tiny-mouth .mouth-calm {
+  display: initial;
+}
+
+/* 2. CURIOUS */
+.tiny-set[data-tiny-state="curious"] .tiny-sway {
+  animation: tiny-curious-tilt 3.4s ease-in-out infinite;
+}
+.tiny-set[data-tiny-state="curious"] .tiny-eyes i:first-child {
+  transform: scale(.90, .80);
+}
+.tiny-set[data-tiny-state="curious"] .tiny-eyes i:last-child {
+  transform: scale(1.10, 1.14);
+  border-radius: 38%;
+}
+.tiny-set[data-tiny-state="curious"] .tiny-mouth .mouth-calm {
+  display: initial;
+}
+
+/* 3. SLEEPY */
+.tiny-set[data-tiny-state="sleepy"] .tiny-bob {
+  animation: tiny-sleep-float 7.2s ease-in-out infinite;
+}
+.tiny-set[data-tiny-state="sleepy"] .tiny-sway {
+  animation: tiny-sleep-breathe 6.8s ease-in-out infinite;
+}
+.tiny-set[data-tiny-state="sleepy"] .tiny-eyes i {
+  height: 100%;
+  opacity: .68;
+  transform: translateY(24%) scaleY(.22);
+  border-radius: 45%;
+}
+.tiny-set[data-tiny-state="sleepy"] .tiny-mouth .mouth-calm {
+  display: none;
+}
+.tiny-set[data-tiny-state="sleepy"] .tiny-mouth .mouth-sleepy {
+  display: initial;
+  animation: tiny-sleep-mouth 3.4s ease-in-out infinite;
+}
+.tiny-set[data-tiny-state="sleepy"] .cheek {
+  opacity: .42;
+}
+
+/* 4. SURPRISED */
+.tiny-set[data-tiny-state="surprised"] .tiny-eyes i {
+  opacity: 1;
+  height: 100%;
+  transform: scale(1.18, 1.24);
+  border-radius: 48%;
+  box-shadow: 0 0 13px #b6fffacc;
+}
+.tiny-set[data-tiny-state="surprised"] .tiny-mouth .mouth-calm,
+.tiny-set[data-tiny-state="surprised"] .tiny-mouth .happy-mouth {
+  display: none !important;
+}
+.tiny-set[data-tiny-state="surprised"] .tiny-mouth .mouth-surprised {
+  display: initial;
+}
+.tiny-set[data-tiny-state="surprised"] .cheek {
+  opacity: .82;
+  transform: scale(1.12);
+}
+
+/* 5. HAPPY */
+.tiny-set[data-tiny-state="happy"] .tiny-eyes i {
+  background: transparent;
+  box-shadow: none;
+}
+.tiny-set[data-tiny-state="happy"] .tiny-eye-arc {
+  opacity: 1;
+  transform: scale(1);
+}
+.tiny-set[data-tiny-state="happy"] .tiny-mouth .mouth-calm {
+  display: none !important;
+}
+.tiny-set[data-tiny-state="happy"] .tiny-mouth .happy-mouth {
+  display: initial !important;
+}
+.tiny-set[data-tiny-state="happy"] .cheek {
+  opacity: .95;
+  transform: scale(1.25);
+  background: #ff94c2;
+}
+
+/* 6. ANNOYED (progressively grumpy-cute) */
+.tiny-set[data-tiny-state="annoyed"] .tiny-eyes i {
+  opacity: 1;
+  height: 100%;
+}
+.tiny-set[data-tiny-state="annoyed"] .tiny-eyes i:first-child {
+  clip-path: polygon(0 22%, 100% 44%, 100% 94%, 0 94%);
+}
+.tiny-set[data-tiny-state="annoyed"] .tiny-eyes i:last-child {
+  clip-path: polygon(0 44%, 100% 22%, 100% 94%, 0 94%);
+}
+.tiny-set[data-tiny-state="annoyed"][data-annoy-level="3"] .tiny-eyes i:first-child {
+  clip-path: polygon(0 14%, 100% 48%, 100% 92%, 0 92%);
+  transform: scale(1.08);
+}
+.tiny-set[data-tiny-state="annoyed"][data-annoy-level="3"] .tiny-eyes i:last-child {
+  clip-path: polygon(0 48%, 100% 14%, 100% 92%, 0 92%);
+  transform: scale(1.08);
+}
+.tiny-set[data-tiny-state="annoyed"] .tiny-mouth .mouth-calm,
+.tiny-set[data-tiny-state="annoyed"] .tiny-mouth .happy-mouth {
+  display: none !important;
+}
+.tiny-set[data-tiny-state="annoyed"] .tiny-mouth .mouth-annoyed {
+  display: initial;
+}
+.tiny-set[data-tiny-state="annoyed"] .cheek {
+  opacity: .96;
+  transform: scale(1.3);
+  background: #ff7a9e;
+}
+
+/* 7. EXCITED */
+.tiny-set[data-tiny-state="excited"] .tiny-bob {
+  animation: tiny-excited-bob 1.55s ease-in-out infinite;
+}
+.tiny-set[data-tiny-state="excited"] .tiny-eyes i {
+  opacity: 1;
+  height: 100%;
+  transform: scale(1.10, 1.15);
+  border-radius: 38%;
+  box-shadow: 0 0 14px #b8fffbcc;
+}
+.tiny-set[data-tiny-state="excited"] .tiny-eye-star {
+  opacity: .92;
+  transform: scale(1);
+}
+.tiny-set[data-tiny-state="excited"] .tiny-mouth .mouth-calm {
+  display: none !important;
+}
+.tiny-set[data-tiny-state="excited"] .tiny-mouth .happy-mouth {
+  display: initial !important;
+}
+.tiny-set[data-tiny-state="excited"] .cheek {
+  opacity: .88;
+  transform: scale(1.16);
+}
+
+/* 8. SAD / GENTLE EMOTIONAL (Goodbye 2026) */
+.tiny-set[data-tiny-state="sad"] .tiny-bob {
+  animation: tiny-sleep-float 6.8s ease-in-out infinite;
+}
+.tiny-set[data-tiny-state="sad"] .tiny-sway {
+  animation: tiny-sad-sway 6.4s ease-in-out infinite;
+}
+.tiny-set[data-tiny-state="sad"] .tiny-eyes i:first-child {
+  clip-path: polygon(0 36%, 100% 14%, 100% 95%, 0 95%);
+  opacity: .86;
+}
+.tiny-set[data-tiny-state="sad"] .tiny-eyes i:last-child {
+  clip-path: polygon(0 14%, 100% 36%, 100% 95%, 0 95%);
+  opacity: .86;
+}
+.tiny-set[data-tiny-state="sad"] .tiny-mouth .mouth-calm,
+.tiny-set[data-tiny-state="sad"] .tiny-mouth .happy-mouth {
+  display: none !important;
+}
+.tiny-set[data-tiny-state="sad"] .tiny-mouth .mouth-sad {
+  display: initial;
+}
+
+/* 9. DANCING (Fireworks & Final Celebration) */
+.tiny-set[data-tiny-state="dancing"] .tiny-bob {
+  animation: tiny-dance-groove 1.08s ease-in-out infinite;
+}
+.tiny-set[data-tiny-state="dancing"] .tiny-sway {
+  animation: tiny-dance-sway 1.08s ease-in-out infinite;
+}
+.tiny-set[data-tiny-state="dancing"] .tiny-eyes i {
+  background: transparent;
+  box-shadow: none;
+}
+.tiny-set[data-tiny-state="dancing"] .tiny-eye-arc {
+  opacity: 1;
+  transform: scale(1);
+}
+.tiny-set[data-tiny-state="dancing"] .tiny-mouth .mouth-calm {
+  display: none !important;
+}
+.tiny-set[data-tiny-state="dancing"] .tiny-mouth .happy-mouth {
+  display: initial !important;
+}
+.tiny-set[data-tiny-state="dancing"] .cheek {
+  opacity: .95;
+  transform: scale(1.22);
+}
+
+/* ==========================================================================
+   ONE-SHOT GESTURE & EVENT REACTIONS
+   ========================================================================== */
+.tiny-bob.act-bounce {
+  animation: tiny-act-bounce 520ms cubic-bezier(.24, 1.45, .44, 1) both !important;
+}
+.tiny-bob.act-joy {
+  animation: tiny-act-joy 700ms cubic-bezier(.26, 1.32, .46, 1) both !important;
+}
+.tiny-bob.act-jump {
+  animation: tiny-act-jump 840ms cubic-bezier(.22, 1.28, .38, 1) both !important;
+}
+.tiny-bob.act-shake {
+  animation: tiny-act-shake 740ms ease-in-out both !important;
+}
+.tiny-bob.act-huff {
+  animation: tiny-act-huff 580ms ease-out both !important;
+}
+.tiny-bob.act-stomp {
+  animation: tiny-act-stomp 600ms ease-in-out both !important;
+}
+.tiny-bob.act-nervous {
+  animation: tiny-act-nervous 400ms ease-in-out both !important;
+}
+.tiny-bob.act-shock {
+  animation: tiny-act-shock 560ms cubic-bezier(.22, 1.42, .4, 1) both !important;
+}
+.tiny-bob.act-wave {
+  animation: tiny-act-wave 1120ms ease-in-out both !important;
+}
+
+/* ==========================================================================
+   FLOATING PARTICLES (Zzz, Hearts, Sparkles, Puffs)
+   ========================================================================== */
+.tiny-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.tiny-particle {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.tiny-particle.is-heart {
+  color: #ff8ec0;
+  font-size: clamp(.9rem, 2.2vw, 1.22rem);
+  text-shadow: 0 0 10px #ff8ec080;
+  animation: tiny-particle-rise 1350ms var(--delay, 0ms) cubic-bezier(.2, .75, .32, 1) forwards;
+}
+
+.tiny-particle.is-spark {
+  color: #ffe28a;
+  font-size: clamp(.82rem, 2vw, 1.1rem);
+  text-shadow: 0 0 10px #ffe28a99;
+  animation: tiny-particle-rise 1150ms var(--delay, 0ms) ease-out forwards;
+}
+
+.tiny-particle.is-zzz {
+  top: 18%;
+  color: #b9f6ff;
+  font: 700 clamp(.74rem, 1.8vw, .98rem)/1 var(--body, sans-serif);
+  text-shadow: 0 0 8px #7be9f778;
+  animation: tiny-zzz-drift 2100ms var(--delay, 0ms) ease-in-out forwards;
+}
+
+.tiny-particle.is-puff {
+  top: 14%;
+  color: #ff7a9c;
+  font-size: clamp(.78rem, 1.9vw, 1rem);
+  animation: tiny-puff-pop 850ms var(--delay, 0ms) cubic-bezier(.22, 1.3, .4, 1) forwards;
+}
+
+/* ==========================================================================
+   INTERACTIVE SPEECH BUBBLE (Readable, Non-Overlapping Across All 8 Scenes)
+   ========================================================================== */
+.tiny-speech {
+  pointer-events: none;
+  position: absolute;
+  z-index: 8;
+  bottom: calc(95% + 6px);
+  right: 4%;
+  width: max-content;
+  max-width: min(215px, 66vw);
+  padding: .34rem .72rem;
+  border-radius: 16px;
+  border: 2px solid #a8f3f2;
+  background: #fff9ec;
+  color: #281739;
+  font: 600 clamp(.68rem, 1.8vw, .84rem)/1.3 var(--body, sans-serif);
+  text-align: center;
+  text-wrap: balance;
+  letter-spacing: 0;
+  text-shadow: none;
+  box-shadow: 0 7px 20px #07041888, 0 2px 0 #66c2c6;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px) scale(.75);
+  transform-origin: 78% 100%;
+  transition: opacity 180ms ease, transform 220ms cubic-bezier(.3, 1.45, .5, 1), visibility 180ms;
+}
+
+.tiny-speech::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  right: 20px;
+  bottom: -6px;
+  background: #fff9ec;
+  border-right: 2px solid #a8f3f2;
+  border-bottom: 2px solid #a8f3f2;
+  transform: rotate(45deg);
+}
+
+.tiny-speech.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+/* Centered hero Tiny in Charge & Final scenes: center bubble cleanly without overlapping h2 */
+[data-scene="final"] .tiny-speech,
+[data-scene="intro"] .tiny-speech {
+  left: 50%;
+  right: auto;
+  bottom: calc(91% + 4px);
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+}
+[data-scene="final"] .tiny-speech::after,
+[data-scene="intro"] .tiny-speech::after {
+  left: 50%;
+  right: auto;
+  margin-left: -5px;
+}
+
+[data-scene="charge"] .tiny-speech {
+  left: 50%;
+  right: auto;
+  top: 4%;
+  bottom: auto;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+}
+[data-scene="charge"] .tiny-speech::after {
+  left: 50%;
+  right: auto;
+  margin-left: -5px;
+}
+
+@media (min-width: 850px) {
+  [data-scene="charge"] .tiny-speech {
+    top: auto;
+    bottom: calc(88% + 4px);
+  }
+}
+
+/* ==========================================================================
+   KEYFRAMES
+   ========================================================================== */
+@keyframes tiny-float {
+  0%, 100% { transform: translateY(0); }
+  44% { transform: translateY(-9px); }
+  74% { transform: translateY(-3px); }
+}
+
+@keyframes tiny-breathe {
+  0%, 100% { transform: scale(1.014, .988) rotate(-1.3deg); }
+  36% { transform: scale(.988, 1.016) rotate(1.9deg); }
+  68% { transform: scale(1.008, .994) rotate(-.6deg); }
+}
+
+@keyframes tiny-curious-tilt {
+  0%, 100% { transform: rotate(-4.5deg) translateY(-2px); }
+  52% { transform: rotate(5.2deg) translateY(0); }
+}
+
+@keyframes tiny-sleep-float {
+  0%, 100% { transform: translateY(2px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes tiny-sleep-breathe {
+  0%, 100% { transform: scale(1.022, .978) rotate(2.2deg); }
+  50% { transform: scale(.985, 1.018) rotate(.6deg); }
+}
+
+@keyframes tiny-sleep-mouth {
+  0%, 100% { transform: scale(.88); opacity: .7; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+
+@keyframes tiny-excited-bob {
+  0%, 100% { transform: translateY(0) scale(1.02, .98); }
+  48% { transform: translateY(-12px) scale(.98, 1.03); }
+}
+
+@keyframes tiny-sad-sway {
+  0%, 100% { transform: rotate(-2.5deg) translateY(2px); }
+  50% { transform: rotate(1.8deg) translateY(-1px); }
+}
+
+@keyframes tiny-dance-groove {
+  0%, 100% { transform: translateY(0) scale(1.05, .95); }
+  25% { transform: translate(-6px, -13px) scale(.96, 1.05); }
+  50% { transform: translateY(1px) scale(1.06, .94); }
+  75% { transform: translate(6px, -13px) scale(.96, 1.05); }
+}
+
+@keyframes tiny-dance-sway {
+  0%, 50%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-7.5deg); }
+  75% { transform: rotate(7.5deg); }
+}
+
+@keyframes tiny-act-bounce {
+  0% { transform: translateY(0) scale(1.08, .91); }
+  36% { transform: translateY(-18px) scale(.94, 1.08) rotate(-4deg); }
+  70% { transform: translateY(2px) scale(1.04, .96) rotate(2deg); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes tiny-act-joy {
+  0%, 100% { transform: translateY(0) scale(1); }
+  22% { transform: translateY(-17px) scale(.95, 1.07) rotate(-6deg); }
+  46% { transform: translateY(1px) scale(1.06, .94); }
+  72% { transform: translateY(-14px) scale(.96, 1.05) rotate(6deg); }
+}
+
+@keyframes tiny-act-jump {
+  0% { transform: translateY(3px) scale(1.12, .87); }
+  32% { transform: translateY(-28px) scale(.92, 1.11) rotate(-5deg); }
+  58% { transform: translateY(-22px) scale(.97, 1.04) rotate(5deg); }
+  82% { transform: translateY(3px) scale(1.07, .93); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes tiny-act-shake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  15% { transform: translateX(-7px) rotate(-7deg); }
+  30% { transform: translateX(7px) rotate(7deg); }
+  45% { transform: translateX(-6px) rotate(-6deg); }
+  60% { transform: translateX(6px) rotate(6deg); }
+  75% { transform: translateX(-4px) rotate(-4deg); }
+  90% { transform: translateX(3px) rotate(3deg); }
+}
+
+@keyframes tiny-act-huff {
+  0% { transform: scale(1.10, .89); }
+  38% { transform: translateY(-9px) scale(.95, 1.06) rotate(5deg); }
+  72% { transform: translateY(2px) scale(1.05, .95) rotate(-3deg); }
+  100% { transform: none; }
+}
+
+@keyframes tiny-act-stomp {
+  0%, 100% { transform: none; }
+  20% { transform: translate(-4px, -10px) rotate(-7deg); }
+  40% { transform: translate(-2px, 3px) scale(1.08, .91); }
+  65% { transform: translate(4px, -10px) rotate(7deg); }
+  85% { transform: translate(2px, 3px) scale(1.08, .91); }
+}
+
+@keyframes tiny-act-nervous {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-6px) scale(.98, 1.03); }
+  70% { transform: translateY(1px) scale(1.03, .97); }
+}
+
+@keyframes tiny-act-shock {
+  0% { transform: scale(1.12, .88); }
+  32% { transform: translateY(-20px) scale(.92, 1.10) rotate(-6deg); }
+  68% { transform: translateY(2px) scale(1.05, .95) rotate(3deg); }
+  100% { transform: none; }
+}
+
+@keyframes tiny-act-wave {
+  0%, 100% { transform: none; }
+  20% { transform: translateY(-14px) rotate(-8deg); }
+  45% { transform: translateY(-6px) rotate(9deg); }
+  70% { transform: translateY(-12px) rotate(-7deg); }
+  88% { transform: translateY(1px) rotate(3deg); }
+}
+
+@keyframes tiny-particle-rise {
+  0% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--px, 0px)), 8px) scale(.45);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--px, 0px)), -8px) scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--px, 0px) + var(--dx, 0px)), -54px) scale(.75);
+  }
+}
+
+@keyframes tiny-zzz-drift {
+  0% {
+    opacity: 0;
+    transform: translate(var(--px, 16px), 4px) scale(.55) rotate(-8deg);
+  }
+  25% {
+    opacity: .9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--px, 16px) + var(--dx, 18px)), -46px) scale(1.15) rotate(10deg);
+  }
+}
+
+@keyframes tiny-puff-pop {
+  0% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--px, 0px)), 4px) scale(.35);
+  }
+  28% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--px, 0px)), -12px) scale(1.18);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--px, 0px) + var(--dx, 0px)), -32px) scale(.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tiny-bob,
+  .tiny-sway,
+  .tiny-particle {
+    animation: none !important;
+  }
+  .tiny-speech {
+    transition: none !important;
+    transform: none !important;
+  }
+}

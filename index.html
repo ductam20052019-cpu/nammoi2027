@@ -19,8 +19,9 @@
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./intro.css">
   <link rel="stylesheet" href="./year-transition.css?v=5">
+  <link rel="stylesheet" href="./tiny-character.css?v=1">
   <title>Tiny — Tạm biệt 2026, Chào 2027!</title>
-  <script type="module" src="./script.js?v=2027-pronouns-1"></script>
+  <script type="module" src="./script.js?v=2027-tiny-1"></script>
 </head>
 <body>
   <div class="film" data-opening="sleep">
@@ -38,17 +39,35 @@
       <canvas id="night" aria-hidden="true"></canvas>
       <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
-      <div class="tiny-set" aria-hidden="true">
+      <div class="tiny-set" data-tiny-state="sleepy" aria-hidden="true">
         <div class="halo"></div><div class="halo halo-outer"></div>
         <div class="constellation constellation-a">✧</div><div class="constellation constellation-b">✦</div><div class="constellation constellation-c">+</div>
         <div class="tiny-shadow"></div>
         <div class="tiny-bob">
-          <div class="tiny">
-            <img class="robot-shell" src="./assets/images/tiny.webp" width="700" height="766" alt="" fetchpriority="high">
-            <div class="tiny-face"><div class="tiny-eyes"><i></i><i></i></div><i class="cheek"></i><i class="cheek right"></i><svg class="tiny-mouth" viewBox="0 0 52 27"><path d="M5 12Q16 22 26 12Q36 22 47 12"/><path class="happy-mouth" d="M5 8Q26 33 47 8"/></svg></div>
+          <div class="tiny-sway">
+            <div class="tiny">
+              <img class="robot-shell" src="./assets/images/tiny.webp" width="700" height="766" alt="" fetchpriority="high">
+              <div class="tiny-face">
+                <div class="tiny-eyes">
+                  <i><svg class="tiny-eye-arc" viewBox="0 0 28 20"><path d="M3 16Q14 3 25 16"/></svg><b class="tiny-eye-star">✦</b></i>
+                  <i><svg class="tiny-eye-arc" viewBox="0 0 28 20"><path d="M3 16Q14 3 25 16"/></svg><b class="tiny-eye-star">✦</b></i>
+                </div>
+                <i class="cheek"></i><i class="cheek right"></i>
+                <svg class="tiny-mouth" viewBox="0 0 52 27">
+                  <path class="mouth-calm" d="M5 12Q16 22 26 12Q36 22 47 12"/>
+                  <path class="happy-mouth" d="M5 8Q26 33 47 8"/>
+                  <ellipse class="mouth-surprised" cx="26" cy="14" rx="7.2" ry="8.2"/>
+                  <ellipse class="mouth-sleepy" cx="26" cy="16" rx="4.2" ry="3.2"/>
+                  <path class="mouth-annoyed" d="M9 17Q18 10 26 17Q34 24 43 16"/>
+                  <path class="mouth-sad" d="M13 18Q26 11 39 18"/>
+                </svg>
+              </div>
+            </div>
           </div>
-          <div class="tiny-quip" aria-hidden="true">Ủa alo???</div>
+          <div class="tiny-fx"></div>
         </div>
+        <div class="tiny-speech" aria-hidden="true"></div>
+        <div class="tiny-quip" aria-hidden="true">Ủa alo???</div>
       </div>
 
       <section class="scene intro current" id="intro" aria-label="Lời chào từ Tiny">

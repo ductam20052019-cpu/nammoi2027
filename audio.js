@@ -261,6 +261,18 @@ export class Soundtrack {
     } else if (name === 'count') {
       this.tone(now, 104 + intensity * 75, 74 + intensity * 45, .14, .32);
       this.noise(now + .01, .13, 1000 + intensity * 1500, .08);
+    } else if (name === 'tiny-boop') {
+      this.tone(now, 510, 790, .075, .095);
+    } else if (name === 'tiny-love') {
+      this.tone(now, 587, 659, .08, .085);
+      this.tone(now + .085, 784, 988, .13, .095);
+    } else if (name === 'tiny-grump') {
+      this.tone(now, 255, 175, .095, .105);
+      this.tone(now + .09, 210, 148, .085, .085);
+    } else if (name === 'tiny-shake') {
+      this.tone(now, 480, 660, .065, .08);
+      this.tone(now + .07, 650, 470, .065, .08);
+      this.tone(now + .14, 520, 740, .08, .085);
     } else if (name === 'charge') {
       this.tone(now, 265 + intensity * 390, 370 + intensity * 390, .12, .11);
     } else {

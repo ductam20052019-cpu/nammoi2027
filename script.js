@@ -1,6 +1,7 @@
 import config from './config.js?v=2027-pronouns-1';
 import { NightEffects } from './night.js?v=2027-fireworks-1';
 import { Soundtrack } from './audio.js?v=2027-fireworks-1';
+import { TinyCharacter } from './tiny-character.js?v=1';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -65,15 +66,29 @@ if (enableSound) {
 }
 const sound = new Soundtrack(config.music, !enableSound && storage.read(soundKey, false) === true);
 const soundButton = $('.sound');
-const tiny = $('.tiny');
 const greet = $('#greeting');
 const transitions = new AbortController();
+const sceneMoods = {
+  intro: 'sleepy',
+  charge: 'sleepy',
+  memories: 'sad',
+  countdown: 'curious',
+  flight: 'curious',
+  letter: 'happy',
+  wishes: 'curious',
+  final: 'dancing',
+};
+const tinyActor = new TinyCharacter({
+  root: $('.tiny-set'),
+  stage,
+  film,
+  motion,
+  onSound: cue => tryAudio(() => sound.cue(cue)),
+});
 
 let activeName = 'intro';
 let scope;
 let transitioning = false;
-let gazeFrame = 0;
-let pointer = null;
 
 class SceneScope {
   constructor() {
@@ -158,11 +173,6 @@ function go(name, immediate = false) {
   if (!sceneNames.includes(name) || transitioning) return;
   transitioning = true;
   scope?.stop();
-  cancelAnimationFrame(gazeFrame);
-  gazeFrame = 0;
-  pointer = null;
-  tiny.style.removeProperty('--eye-x');
-  tiny.style.removeProperty('--eye-y');
   const outgoing = document.getElementById(activeName);
 
   function switchScene() {
@@ -173,6 +183,7 @@ function go(name, immediate = false) {
     activeName = name;
     stage.dataset.scene = name;
     if (name !== 'intro') setOpeningPhase();
+    tinyActor.setScene(name, sceneMoods[name] || 'idle');
     scope = new SceneScope();
     const incoming = document.getElementById(name);
     incoming.hidden = false;
@@ -268,6 +279,7 @@ function intro(local) {
   function beginWake(event) {
     if (film.dataset.opening !== 'sleep' || (event && !event.isTrusted)) return;
     setOpeningPhase('dialogue');
+    tinyActor.setMood('curious');
     wake.hidden = true;
     face.classList.remove('blinking');
     face.dataset.expression = 'surprised';
@@ -286,6 +298,7 @@ function intro(local) {
         local.after(duration(780), () => {
           setOpeningPhase('reveal');
           title.hidden = false;
+          tinyActor.setMood('excited', { action: 'act-joy', particles: 'spark', particleCount: 3 });
           local.after(duration(3500, 1550), () => go('charge'));
           local.after(duration(900), () => {
             if (!document.hidden && !motion.matches) sky.fireworks();
@@ -339,9 +352,11 @@ function charge(local) {
     if (energy >= 100) return;
     energy = Math.min(100, energy + amount);
     update();
+    tinyActor.setChargeProgress(energy);
     if (energy < 100) return;
     stopHold();
     stage.classList.add('charged');
+    tinyActor.celebrateCharge();
     message.textContent = 'Đầy pin rồi! Cánh cổng ánh sáng đã mở.';
     status.textContent = 'Năng lượng của Tiny đã đạt 100%.';
     spark(23, 1.4);
@@ -425,6 +440,7 @@ function memories(local) {
   farewell.disabled = false;
   local.on(farewell, 'click', () => {
     farewell.disabled = true;
+    tinyActor.setMood('curious', { action: 'act-bounce', actionMs: 480 });
     sky.dissolve($('#memories-title'));
     stage.classList.add('dissolving');
     local.after(duration(980), () => go('countdown'));
@@ -486,6 +502,7 @@ function countdown(local) {
     yearCount.textContent = postMidnight ? '' : String(Math.ceil(ms / 1000));
     act.style.setProperty('--year-approach', `${ms}ms`);
     act.dataset.phase = 'entrance';
+    tinyActor.onYearApproach(act);
     if (!motion.matches && !document.hidden) {
       [0.18, 0.31, 0.44].forEach((step, idx) => {
         cycle.after(ms * step, () => tryAudio(() => sound.cue('year-sneak', idx)));
@@ -497,6 +514,7 @@ function countdown(local) {
   function finishYear() {
     stage.classList.add('celebrating');
     act.dataset.phase = 'complete';
+    tinyActor.onFireworksCelebration();
     year.setAttribute('aria-label', 'Chúc mừng năm mới 2027');
     yearCount.textContent = '✦ Chúc mừng năm mới ✦';
     tryAudio(() => {
@@ -525,6 +543,7 @@ function countdown(local) {
     }
 
     act.dataset.phase = 'impact';
+    tinyActor.onYearImpact();
     tryAudio(() => sound.cue('year-kick'));
     const slot = act.querySelector('.year-slot');
     if (slot) {
@@ -564,7 +583,9 @@ function countdown(local) {
         const intensity = Math.max(0, 1 - ratio);
         sound.setLevel(.78 + intensity * .65);
         sound.cue('count', intensity);
-        if (!motion.matches && !entering) pulse(mode === 'experience' ? expClock : realClock);
+        const activeClock = mode === 'experience' ? expClock : realClock;
+        tinyActor.onCountdownTick(seconds, activeClock);
+        if (!motion.matches && !entering) pulse(activeClock);
       }
     }
     if (remaining <= 0) {
@@ -596,6 +617,7 @@ function countdown(local) {
     celebrated = false;
     entering = false;
     act.dataset.phase = 'ready';
+    tinyActor.setMood('curious');
     year.setAttribute('aria-label', '2026');
     yearCount.textContent = '';
     flight.hidden = true;
@@ -665,6 +687,7 @@ function flight(local) {
     stage.classList.remove('flying');
     delivery.hidden = false;
     message.textContent = 'Thư đã đến. Chạm vào phong bì để mở nhé!';
+    tinyActor.setMood('excited', { action: 'act-bounce', particles: 'spark', particleCount: 3 });
     const point = sky.pointFor(delivery);
     sky.sparks(point.x, point.y, 19);
   }
@@ -717,6 +740,7 @@ function letter(local) {
   local.after(duration(880), () => {
     envelope.hidden = true;
     paper.hidden = false;
+    tinyActor.onLetterOpened();
     const paragraphs = config.letter.map(() => {
       const paragraph = document.createElement('p');
       copy.append(paragraph);
@@ -764,6 +788,7 @@ function wishes(local) {
     const stored = storage.write(wishesKey, [...previous, { text, at: new Date().toISOString() }].slice(-12));
     stage.classList.add('wish-launched');
     sky.lantern(orbit);
+    tinyActor.watchLantern(orbit);
     sound.cue('wish');
     status.textContent = stored
       ? 'Điều ước của bạn đã bay lên và được lưu trên thiết bị này.'
@@ -812,20 +837,6 @@ function final(local) {
 
 const starters = { intro, charge, memories, countdown, flight, letter, wishes, final };
 
-function trackGaze(event) {
-  if (document.hidden || motion.matches || event.target.closest('.tiny-set')) return;
-  if (activeName === 'intro' && film.dataset.opening !== 'reveal') return;
-  pointer = { x: event.clientX, y: event.clientY };
-  if (gazeFrame) return;
-  gazeFrame = requestAnimationFrame(() => {
-    gazeFrame = 0;
-    if (!pointer) return;
-    const { x, y, width, height } = tiny.getBoundingClientRect();
-    tiny.style.setProperty('--eye-x', `${clamp((pointer.x - x - width / 2) / 19, -width * .042, width * .042)}px`);
-    tiny.style.setProperty('--eye-y', `${clamp((pointer.y - y - height / 2) / 24, -width * .025, width * .025)}px`);
-  });
-}
-
 function firstGesture(event) {
   if (!event.isTrusted || sound.muted || event.target.closest?.('.sound')) return;
   if (film.dataset.opening === 'sleep') return;
@@ -847,8 +858,6 @@ document.addEventListener('visibilitychange', () => {
   document.documentElement.classList.toggle('tab-hidden', document.hidden);
   sound.syncVisibility();
 });
-stage.addEventListener('pointermove', trackGaze, { passive: true });
-stage.addEventListener('pointerdown', trackGaze, { passive: true });
 stage.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button || button.id === 'wake-tiny' || button.disabled || transitioning) return;

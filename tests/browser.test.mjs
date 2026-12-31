@@ -418,3 +418,144 @@ test('midnight particle fireworks follow the original horse/goat act, load real 
   await noOverflow(page);
   assert.deepEqual(errors, []);
 });
+
+test('Tiny reacts to taps, double taps, repeated taps, long press, inactivity, all 8 scenes and replay', async t => {
+  const page = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } });
+  t.after(() => page.close());
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.clock.install({ time: new Date('2026-12-31T16:55:00.000Z') });
+  await page.goto(url);
+
+  const tinySet = page.locator('.tiny-set');
+  const speech = page.locator('.tiny-speech');
+  async function tapTiny() {
+    const box = await page.locator('.tiny').boundingBox();
+    await page.touchscreen.tap(box.x + box.width * 0.5, box.y + box.height * 0.52);
+  }
+
+  // Scene 1: Intro -> sleepy, curious, excited
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'sleepy');
+  await page.locator('#wake-tiny').tap();
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'curious');
+  await page.clock.runFor(7500);
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'excited');
+  await page.clock.runFor(4000);
+  await chapter(page, 'charge');
+
+  // Scene 2: Charge -> single tap, double tap, repeated taps, long press, inactivity sleep & wake
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'sleepy');
+
+  // Pointer gaze tracking
+  await page.mouse.move(360, 220);
+  await page.waitForFunction(() => parseFloat(document.querySelector('.tiny').style.getPropertyValue('--eye-x')) > 0);
+
+  // Inactivity -> sleepy + Zzz particles, then wake up immediately on tap
+  await page.locator('#charge-button').tap();
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'curious');
+  await page.clock.runFor(16_000);
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'sleepy');
+  assert.ok(await page.locator('.tiny-particle.is-zzz').count() >= 1);
+  await tapTiny();
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'surprised');
+  assert.match(await speech.textContent(), /Tiny tỉnh liền/);
+
+  // Wait >1.4s then test Single Tap -> Double Tap -> Repeated Taps (annoyed -> forgive + cooldown)
+  await page.clock.runFor(1600);
+  await tapTiny();
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'surprised');
+  await page.clock.runFor(150);
+  await tapTiny();
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'happy');
+  assert.ok(await page.locator('.tiny-particle.is-heart').count() >= 1);
+
+  await page.clock.runFor(150);
+  await tapTiny();
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'annoyed');
+  assert.equal(await tinySet.getAttribute('data-annoy-level'), '1');
+  await page.clock.runFor(150);
+  await tapTiny();
+  assert.equal(await tinySet.getAttribute('data-annoy-level'), '2');
+  await page.clock.runFor(150);
+  await tapTiny();
+  assert.equal(await tinySet.getAttribute('data-annoy-level'), '3');
+  await page.clock.runFor(150);
+  await tapTiny();
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'happy');
+  assert.equal(await speech.textContent(), 'Thôi, thương bạn nên bỏ qua đó!');
+
+  // Cooldown finished -> Long press shake
+  await page.clock.runFor(1500);
+  const tBox = await page.locator('.tiny').boundingBox();
+  await page.mouse.move(tBox.x + tBox.width * 0.5, tBox.y + tBox.height * 0.52);
+  await page.mouse.down();
+  await page.clock.runFor(520);
+  assert.ok(await page.locator('.tiny-bob').evaluate(el => el.classList.contains('act-shake')));
+  await page.mouse.up();
+
+  // Finish charging to 100% -> jump + excited, without blocking button navigation
+  for (let i = 0; i < 9; i++) await page.locator('#charge-button').tap();
+  assert.equal(await page.locator('#charge-value').textContent(), '100%');
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'excited');
+  await page.clock.runFor(500);
+  await page.locator('#portal-button').tap();
+  await page.clock.runFor(350);
+
+  // Scene 3: Goodbye 2026 -> gentle emotional sad
+  await chapter(page, 'memories');
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'sad');
+  await page.locator('#farewell').tap();
+  await page.clock.runFor(1300);
+
+  // Scene 4: Countdown -> impact shocked (surprised) -> fireworks dancing
+  await chapter(page, 'countdown');
+  await page.locator('#experience-button').tap();
+  await page.clock.runFor(10_050);
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'surprised');
+  await page.clock.runFor(2300);
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'dancing');
+  await page.locator('#flight-next').tap();
+  await page.clock.runFor(350);
+
+  // Scene 5: Flight -> delivery excited
+  await chapter(page, 'flight');
+  await page.clock.runFor(2900);
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'excited');
+  await page.locator('#delivery').tap();
+  await page.clock.runFor(350);
+
+  // Scene 6: Letter -> happy + hearts
+  await chapter(page, 'letter');
+  await page.clock.runFor(950);
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'happy');
+  assert.ok(await page.locator('.tiny-particle.is-heart').count() >= 1);
+  await page.locator('#show-letter').tap();
+  await page.locator('#letter-next').tap();
+  await page.clock.runFor(350);
+
+  // Scene 7: Wishes -> watches released lantern
+  await chapter(page, 'wishes');
+  await page.locator('#wish').fill('Năm mới bình an và nhiều niềm vui!');
+  await page.getByRole('button', { name: /Thả điều ước/ }).tap();
+  await page.clock.runFor(400);
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'excited');
+  await page.locator('#wish-next').tap();
+  await page.clock.runFor(350);
+
+  // Scene 8: Final -> dancing + replay -> still interactive after replay!
+  await chapter(page, 'final');
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'dancing');
+  assert.equal(await page.evaluate(() => /\bcậu\b/i.test(document.body.innerText)), false);
+  await noOverflow(page);
+
+  await page.locator('#replay').tap();
+  await page.clock.runFor(350);
+  await chapter(page, 'intro');
+  await page.locator('#wake-tiny').tap();
+  await page.clock.runFor(11_800);
+  await chapter(page, 'charge');
+  await tapTiny();
+  assert.equal(await tinySet.getAttribute('data-tiny-state'), 'surprised');
+  assert.ok(await speech.evaluate(el => el.classList.contains('is-visible')));
+  assert.deepEqual(errors, []);
+});
