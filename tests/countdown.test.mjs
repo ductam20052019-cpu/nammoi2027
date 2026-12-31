@@ -102,6 +102,7 @@ async function rapidClicks(page) {
   const { x, y, width, height } = await page.locator('#countdown-title').boundingBox();
   await page.mouse.click(x + width / 2, y + height / 2, { clickCount: 3 });
   // Dispatching old navigation events must also be harmless while the controls are disabled.
+  await page.locator('#portal-button').dispatchEvent('click');
   await page.locator('#flight-next').dispatchEvent('click');
   await page.locator('#celebration-experience').dispatchEvent('click');
 }
@@ -184,6 +185,7 @@ test('independent countdown on five simulated dates', { concurrency: 2 }, async 
     await page.waitForFunction(() => !document.hidden);
 
     await page.locator('#countdown[data-countdown-state="YEAR_TRANSITION"]').waitFor();
+    await page.locator('#portal-button').dispatchEvent('click');
     await page.locator('#flight-next').dispatchEvent('click');
     await page.locator('#celebration-experience').waitFor();
     await delay(500);

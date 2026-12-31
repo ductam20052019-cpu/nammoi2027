@@ -170,6 +170,10 @@ function typeText(elements, lines, localScope, delay, complete, start = 0, stepS
 
 function go(name, immediate = false) {
   if (!sceneNames.includes(name) || transitioning) return;
+  if (activeName === 'countdown') {
+    const state = $('#countdown').dataset.countdownState;
+    if (state !== 'CELEBRATION' || name !== 'flight') return;
+  }
   transitioning = true;
   scope?.stop();
   const outgoing = document.getElementById(activeName);

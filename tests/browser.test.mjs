@@ -6,7 +6,7 @@ import config from '../config.js';
 const modulePath = process.env.TINY_PLAYWRIGHT_MODULE;
 const { chromium, devices } = await import(modulePath ? pathToFileURL(modulePath).href : 'playwright');
 const url = process.env.TINY_TEST_URL || 'http://127.0.0.1:4174/';
-const shareUrl = 'https://tiny-giao-thua-2027.web.app/';
+const shareUrl = 'https://ductam20052019-cpu.github.io/nammoi2027/';
 const launch = { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined };
 let browser;
 

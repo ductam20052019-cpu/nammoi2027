@@ -4,7 +4,7 @@ Một câu chuyện giao thừa tương tác bằng HTML, CSS, Canvas và JavaSc
 
 ## Chạy trên máy
 
-Chạy lệnh sau trong thư mục `wed2027`.
+Chạy lệnh sau từ thư mục gốc của bản mã đang theo nhánh `main` trên GitHub. Dùng cùng commit với bản đã xuất bản khi cần đối chiếu lỗi trên web.
 
 ```sh
 python -m http.server 4173 --bind 127.0.0.1
@@ -17,7 +17,7 @@ Mở [Tiny trên máy](http://127.0.0.1:4173/). Trang tĩnh sử dụng ES modul
 1. Chạm nhẹ để đánh thức Tiny trong bóng tối. Tiny nhìn theo chuột hoặc tay chạm, gõ lời chào rồi hé mở bầu trời giao thừa.
 2. Giữ hoặc chạm nút để tăng năng lượng từ 0% đến 100% và mở cổng ánh sáng.
 3. Đọc lời tạm biệt năm cũ giữa ánh sáng vàng. Nút tạm biệt làm số 2026 tan thành hạt.
-4. Đồng hồ thực đếm tới 00:00 ngày 01/01/2027 theo giờ Việt Nam. Chế độ trải nghiệm đếm 10 giây. Tại mốc 0, chú dê đá văng chú ngựa và số 6, rồi số 7 nảy vào chỗ trống. Sau đó, bốn tên lửa bung hàng trăm hạt vàng thành số 2027 trên bầu trời, tiếp nối bằng loạt pháo hoa nhiều màu có đuôi sáng.
+4. Đồng hồ đếm từ 10 đến 1 mỗi lần vào cảnh giao thừa. Tại mốc 0, chú dê đá văng chú ngựa và số 6, rồi số 7 nảy vào chỗ trống. Sau đó, bốn tên lửa bung hàng trăm hạt vàng thành số 2027 trên bầu trời, tiếp nối bằng loạt pháo hoa nhiều màu có đuôi sáng.
 5. Máy bay giấy để lại vệt sáng và đáp xuống thành phong bì.
 6. Bấm phong bì để phá dấu sáp, mở nắp và đọc thư. Có thể hiện ngay toàn bộ lời thư.
 7. Viết và thả điều ước. Trang lưu tối đa 12 điều ước gần đây trong `localStorage` của trình duyệt đang mở.
@@ -65,13 +65,6 @@ node --test tests/countdown.test.mjs
 
 Có thể đặt `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` để dùng Chrome có sẵn. Nếu Playwright nằm ở dự án khác, đặt `TINY_PLAYWRIGHT_MODULE` thành đường dẫn tuyệt đối tới `playwright/index.mjs`. Có thể đặt `TINY_TEST_URL` để thử địa chỉ khác. Trang được phục vụ trực tiếp từ các tệp tĩnh.
 
-## Xuất bản trên hosting tĩnh
+## Xuất bản trên GitHub Pages
 
-Tiny dùng site riêng [tiny-giao-thua-2027.web.app](https://tiny-giao-thua-2027.web.app/) trên Firebase Hosting. Chạy các lệnh sau từ worktree `integration/v2` sau khi chỉnh sửa và kiểm thử. Nếu CLI yêu cầu đăng nhập, chạy `firebase login` bằng tài khoản có quyền trên dự án.
-
-```sh
-node build.mjs
-firebase deploy --only hosting --project tiny-giao-thua-2027
-```
-
-`build.mjs` chỉ sao chép các tệp công khai vào `dist/`. Cấu hình Firebase xuất bản thư mục này.
+GitHub Pages xuất bản từ thư mục gốc của nhánh `main`. Sau khi kiểm thử và đẩy commit lên `main`, theo dõi tác vụ **pages build and deployment** trong GitHub Actions. Đây cũng là địa chỉ mà nút chia sẻ gửi cho người nhận. [Tiny 2027](https://ductam20052019-cpu.github.io/nammoi2027/)
