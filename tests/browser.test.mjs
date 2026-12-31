@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 const modulePath = process.env.TINY_PLAYWRIGHT_MODULE;
 const { chromium, devices } = await import(modulePath ? pathToFileURL(modulePath).href : 'playwright');
 const url = process.env.TINY_TEST_URL || 'http://127.0.0.1:4174/';
+const shareUrl = 'https://tiny-giao-thua-2027.web.app/';
 const launch = { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined };
 let browser;
 
@@ -257,8 +258,8 @@ test('desktop runs the eight scenes with audio, a personal letter and a replay',
   await page.locator('#wish-next').click();
   await chapter(page, 'final');
   await page.locator('#share').click();
-  await page.waitForFunction(() => /sao chép/i.test(document.querySelector('#share-status').textContent));
-  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /to=Ng%E1%BB%8Dc/);
+  await page.getByText('Đã sao chép link! Gửi cho bạn bè cùng đón năm mới nhé!', { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), shareUrl);
   await noOverflow(page);
   await page.locator('#replay').click();
   await chapter(page, 'intro');
@@ -322,7 +323,13 @@ test('compact touch layout, post-midnight entry, HTML-safe recipient and unavail
   t.after(() => page.close());
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => { throw new Error('Storage blocked'); };
-    Object.defineProperty(navigator, 'share', { value: async data => { window.tinySharedUrl = data.url; } });
+    window.tinyShares = [];
+    window.clipboardAttempts = 0;
+    Object.defineProperty(navigator, 'share', { value: async data => {
+      window.tinyShares.push(data);
+      if (window.tinyShares.length === 1) throw new DOMException('Cancelled', 'AbortError');
+    } });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { window.clipboardAttempts++; } } });
   });
   const recipient = '<svg data-test="ngoc"></svg>';
   const address = new URL(url);
@@ -352,7 +359,16 @@ test('compact touch layout, post-midnight entry, HTML-safe recipient and unavail
   await page.locator('#wish-next').tap();
   await chapter(page, 'final');
   await page.locator('#share').tap();
-  assert.equal(await page.evaluate(() => window.tinySharedUrl), address.href);
+  assert.equal(await page.locator('#share-status').textContent(), '');
+  assert.equal(await page.evaluate(() => window.clipboardAttempts), 0);
+  await page.locator('#share').tap();
+  const shares = await page.evaluate(() => window.tinyShares);
+  assert.equal(shares.length, 2);
+  assert.deepEqual(shares[1], {
+    title: 'Chúc mừng năm mới 2027!',
+    text: 'Gửi cậu một món quà nhỏ đầu năm. Cùng Tiny chào đón 2027 nhé!',
+    url: shareUrl,
+  });
   await noOverflow(page);
 });
 
@@ -376,8 +392,51 @@ test('visitors can copy the share link manually when native sharing and clipboar
   await page.locator('#share').click();
   const link = page.locator('#share-link');
   await link.waitFor({ state: 'visible' });
-  assert.equal(await link.inputValue(), address);
+  assert.equal(await link.inputValue(), shareUrl);
   assert.match(await page.locator('#share-status').textContent(), /Sao chép liên kết/);
+});
+
+test('the final sky and fireworks button work by touch without firing on share or replay', async t => {
+  const page = await browser.newPage({ ...devices['Pixel 7'], viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
+  t.after(() => page.close());
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: async () => {} });
+  });
+  await page.clock.install({ time: new Date('2027-01-01T00:05:00+07:00') });
+  await page.goto(url);
+  await page.evaluate(async () => {
+    const { NightEffects } = await import('./night.js?v=2027-playground-1');
+    const launchAt = NightEffects.prototype.launchAt;
+    window.finalShots = [];
+    NightEffects.prototype.launchAt = function (px, py, options) {
+      window.finalShots.push([px, py]);
+      return launchAt.call(this, px, py, options);
+    };
+  });
+  await wakeTiny(page, true);
+  await chargeByKeyboard(page);
+  for (const id of ['farewell', 'flight-next', 'delivery', 'letter-next', 'wish-next']) {
+    await page.locator('#' + id).tap();
+  }
+  await chapter(page, 'final');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const shots = () => page.evaluate(() => window.finalShots);
+  assert.equal(await page.locator('#final .firework-hint').textContent(), 'Chạm vào bầu trời để bắn pháo hoa!');
+  const sky = await page.locator('#night').boundingBox();
+  await page.touchscreen.tap(sky.x + 46, sky.y + 90);
+  const [first] = await shots();
+  assert.ok(Math.abs(first[0] - 46) < 2 && Math.abs(first[1] - 90) < 2);
+  await page.getByRole('button', { name: 'Gửi cho bạn bè' }).tap();
+  assert.equal((await shots()).length, 1);
+  await page.getByRole('button', { name: 'Bắn pháo hoa' }).tap();
+  const salvoCount = (await shots()).length;
+  assert.ok(salvoCount >= 5);
+  await page.clock.fastForward(120_000);
+  await chapter(page, 'final');
+  await noOverflow(page);
+  await page.locator('#replay').tap();
+  await chapter(page, 'intro');
+  assert.equal((await shots()).length, salvoCount);
 });
 
 test('midnight particle fireworks follow the original horse/goat act, load real sound samples and replay', async t => {

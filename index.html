@@ -16,12 +16,12 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Tiny cùng ngựa và dê chào năm mới 2027.">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=fullscreen-1">
+  <link rel="stylesheet" href="./styles.css?v=final-celebration-1">
   <link rel="stylesheet" href="./intro.css?v=fullscreen-1">
   <link rel="stylesheet" href="./year-transition.css?v=year-alignment-1">
   <link rel="stylesheet" href="./tiny-character.css?v=2">
   <title>Tiny — Tạm biệt 2026, Chào 2027!</title>
-  <script type="module" src="./script.js?v=2027-year-alignment-1"></script>
+  <script type="module" src="./script.js?v=2027-final-celebration-1"></script>
 </head>
 <body>
   <div class="film" data-opening="sleep">
@@ -224,10 +224,18 @@
         <p class="kicker">✦ &nbsp; HẸN GẶP LẠI &nbsp; ✦</p>
         <h2 id="final-title" tabindex="-1">365 ngày mới</h2>
         <p>365 ngày mới đang chờ bạn phía trước.<br>Hẹn gặp bạn trong những điều tuyệt vời của 2027 nhé!</p>
-        <div class="actions">
-          <button class="gold-button" type="button" id="replay">Xem lại hành trình <span aria-hidden="true">↻</span></button>
-          <button class="pill" id="share" type="button">Chia sẻ <span aria-hidden="true">↗</span></button>
+        <p class="firework-hint">Chạm vào bầu trời để bắn pháo hoa!</p>
+        <div class="actions final-actions">
+          <button class="firework-button" id="final-firework-button" type="button">
+            <svg class="firework-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <path d="M10 2.2v3.1M10 14.7v3.1M2.2 10h3.1M14.7 10h3.1M4.5 4.5l2.2 2.2M13.3 13.3l2.2 2.2M15.5 4.5l-2.2 2.2M6.7 13.3l-2.2 2.2"/>
+              <circle cx="10" cy="10" r="1.5" fill="currentColor" stroke="none"/>
+            </svg>
+            <span>Bắn pháo hoa</span>
+          </button>
+          <button class="gold-button" id="share" type="button">Gửi cho bạn bè <span aria-hidden="true">↗</span></button>
         </div>
+        <button class="pill" id="replay" type="button">Xem lại hành trình <span aria-hidden="true">↻</span></button>
         <p class="micro share-status" id="share-status" role="status"></p>
         <input class="share-link" id="share-link" type="url" aria-label="Liên kết chia sẻ" readonly hidden>
       </section>

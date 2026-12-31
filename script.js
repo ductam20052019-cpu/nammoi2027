@@ -128,6 +128,24 @@ function syncAudioButton() {
   soundButton.setAttribute('aria-pressed', String(!sound.muted));
 }
 
+function interactiveFireworkCue(event, pan, amount) {
+  tryAudio(() => sound.firework(event, pan, amount, true));
+}
+
+function launchSkyFirework(event) {
+  if (document.hidden || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  if (event.target.closest('button, a, input, textarea, select, label, .goat-stage')) return;
+  if (tinyActor.isPointOnTiny(event.clientX, event.clientY)) return;
+
+  const pt = sky.relative(event.clientX, event.clientY);
+  if (!motion.matches) {
+    sky.launchAt(pt.x, pt.y, { cue: interactiveFireworkCue });
+  } else {
+    interactiveFireworkCue('boom', clamp((pt.x / Math.max(1, sky.w)) * 2 - 1, -0.9, 0.9), 0.42);
+  }
+  tinyActor.onInteractiveFirework(event.clientX, event.clientY, false);
+}
+
 function typeText(elements, lines, localScope, delay, complete, start = 0, stepSize = 2, linePause = delay * 4) {
   const characters = lines.map(line => Array.from(line));
   let line = 0, length = 0, done = false;
@@ -477,10 +495,6 @@ function countdown(local) {
   let mode, deadline, previous, timer = 0, entering = false, celebrated = false, postMidnight = false;
   let cycle = new SceneScope();
 
-  function interactiveCue(event, pan, amount) {
-    tryAudio(() => sound.firework(event, pan, amount, true));
-  }
-
   async function mountSprite(actor, file) {
     if (actor.firstElementChild) return;
     try {
@@ -674,14 +688,14 @@ function countdown(local) {
   local.on(fireworkBtn, 'click', () => {
     if (act.dataset.phase !== 'complete') return;
     if (!motion.matches) {
-      sky.launchSalvo(interactiveCue);
+      sky.launchSalvo(interactiveFireworkCue);
       if (goatStage && !goatStage.dataset.trick) {
         goatStage.dataset.trick = 'cheer';
         clearTimeout(goatTrickTimer);
         goatTrickTimer = setTimeout(() => { delete goatStage.dataset.trick; }, 600);
       }
     } else {
-      interactiveCue('boom', 0, 0.45);
+      interactiveFireworkCue('boom', 0, 0.45);
     }
     tinyActor.onInteractiveFirework(innerWidth * 0.5, innerHeight * 0.24, true);
   });
@@ -717,18 +731,7 @@ function countdown(local) {
     }
   });
   local.on(stage, 'pointerdown', event => {
-    if (act.dataset.phase !== 'complete' || document.hidden) return;
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    if (event.target.closest('button, a, input, textarea, select, label, .goat-stage')) return;
-    if (tinyActor.isPointOnTiny(event.clientX, event.clientY)) return;
-
-    const pt = sky.relative(event.clientX, event.clientY);
-    if (!motion.matches) {
-      sky.launchAt(pt.x, pt.y, { cue: interactiveCue });
-    } else {
-      interactiveCue('boom', clamp((pt.x / Math.max(1, sky.w)) * 2 - 1, -0.9, 0.9), 0.42);
-    }
-    tinyActor.onInteractiveFirework(event.clientX, event.clientY, false);
+    if (act.dataset.phase === 'complete') launchSkyFirework(event);
   }, { passive: true });
   local.on(document, 'visibilitychange', () => {
     if (document.hidden) sound.stopFireworks();
@@ -885,8 +888,15 @@ function wishes(local) {
 function final(local) {
   const status = $('#share-status');
   const link = $('#share-link');
+  const shareData = {
+    title: 'Chúc mừng năm mới 2027!',
+    text: 'Gửi cậu một món quà nhỏ đầu năm. Cùng Tiny chào đón 2027 nhé!',
+    url: $('meta[property="og:url"]').content,
+  };
+  let sharing = false;
   link.hidden = true;
   status.textContent = '';
+  stage.classList.add('fireworks-playground');
   sky.fireworks();
   local.after(duration(3500, 0), () => {
     if (!document.hidden && !motion.matches) sky.fireworks();
@@ -894,26 +904,42 @@ function final(local) {
   local.on($('#replay'), 'click', () => {
     go('intro');
   });
+  local.on(stage, 'pointerdown', launchSkyFirework, { passive: true });
+  local.on($('#final-firework-button'), 'click', () => {
+    if (!motion.matches) sky.launchSalvo(interactiveFireworkCue);
+    else interactiveFireworkCue('boom', 0, 0.45);
+    tinyActor.onInteractiveFirework(innerWidth * 0.5, innerHeight * 0.24, true);
+  });
+  local.on(document, 'visibilitychange', () => { if (document.hidden) sound.stopFireworks(); });
+  local.on(motion, 'change', () => { if (motion.matches) sound.stopFireworks(); });
+  local.signal.addEventListener('abort', () => sound.stopFireworks(), { once: true });
   local.on($('#share'), 'click', async () => {
-    const data = { title: document.title, text: 'Cùng Tiny bước sang năm 2027 nhé!', url: location.href };
-    if (navigator.share) {
-      try {
-        await navigator.share(data);
-        return;
-      } catch (error) {
-        if (error.name === 'AbortError') return;
-      }
-    }
+    if (sharing) return;
+    sharing = true;
+    link.hidden = true;
+    status.textContent = '';
     try {
-      await navigator.clipboard.writeText(data.url);
-      if (!local.signal.aborted) status.textContent = 'Đã sao chép liên kết.';
-    } catch {
-      if (local.signal.aborted) return;
-      link.value = data.url;
-      link.hidden = false;
-      link.focus();
-      link.select();
-      status.textContent = 'Sao chép liên kết bên dưới để chia sẻ.';
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share(shareData);
+          return;
+        } catch (error) {
+          if (error.name === 'AbortError' || local.signal.aborted) return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(shareData.url);
+        if (!local.signal.aborted) status.textContent = 'Đã sao chép link! Gửi cho bạn bè cùng đón năm mới nhé!';
+      } catch {
+        if (local.signal.aborted) return;
+        link.value = shareData.url;
+        link.hidden = false;
+        link.focus();
+        link.select();
+        status.textContent = 'Sao chép liên kết bên dưới để chia sẻ.';
+      }
+    } finally {
+      sharing = false;
     }
   });
 }
@@ -944,7 +970,7 @@ document.addEventListener('visibilitychange', () => {
 stage.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button || button.id === 'wake-tiny' || button.disabled || transitioning) return;
-  if (button.id !== 'charge-button' && button.id !== 'firework-button') sound.cue('tap');
+  if (button.id !== 'charge-button' && !button.classList.contains('firework-button')) sound.cue('tap');
   if (button.dataset.go) go(button.dataset.go);
 });
 for (const id of ['#opening-envelope', '#delivery']) {
