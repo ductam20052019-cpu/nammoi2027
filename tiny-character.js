@@ -4,31 +4,31 @@ const STATES = new Set([
 
 const TAP_QUIPS = [
   'Ủa alo???',
-  'Ơi, Tiny nghe nè!',
+  'Ơi, mình nghe nè!',
   '2027 rồi mà bạn vẫn nghịch!',
   'Chọt nhẹ thôi nha!',
 ];
 
 const LOVE_QUIPS = [
-  'Hihi, thương bạn ghê!',
+  'Hihi, bạn dễ thương ghê!',
   'Chúc bạn 2027 thật rực rỡ nha!',
   'Tim bay phấp phới luôn nè!',
 ];
 
 const SHAKE_QUIPS = [
   'Ê, nhột nha!',
-  'Á á, chóng mặt Tiny rồi!',
+  'Á á, mình chóng mặt rồi!',
   'Đừng lắc nữa mà, hihi!',
 ];
 
 const ANNOYED_STEPS = [
-  'Tiny đang làm việc mà!',
+  'Mình đang làm việc mà!',
   '2027 rồi mà bạn vẫn nghịch!',
-  'Bấm nữa tui nghỉ việc á!',
+  'Bấm nữa mình nghỉ việc á!',
 ];
 
-const FORGIVE_QUIP = 'Thôi, thương bạn nên bỏ qua đó!';
-const WAKE_QUIP = 'Ơ! Tiny tỉnh liền nè!';
+const FORGIVE_QUIP = 'Thôi, mình bỏ qua cho bạn đó!';
+const WAKE_QUIP = 'Ơ! Mình tỉnh liền nè!';
 const FIREWORK_QUIPS = [
   'Bắn nữa đi, năm mới mà!',
   '2027 phải rực rỡ thế này chứ!',

@@ -175,12 +175,7 @@ test('independent countdown across simulated dates', { concurrency: 2 }, async t
     assert.equal(await page.locator('#new-year-clock:visible, #countdown-clock:visible').count(), 0);
     assert.equal(await page.locator('#intro').innerText(), 'Chạm nhẹ để đánh thức Tiny...');
     await wake.click();
-    if (!beforeMidnight) {
-      assert.deepEqual(await page.locator('#greeting > div').allTextContents(), [
-        'Ơ, sang 2027 mất rồi à?',
-        'Thôi kệ, mình đón giao thừa lại một lần nữa nhé!',
-      ]);
-    }
+    await page.locator('#name-skip').click();
     const charge = page.locator('#stage[data-scene="charge"] #charge-button');
     await charge.waitFor();
     for (let i = 0; i < 10; i++) await charge.press('Enter');

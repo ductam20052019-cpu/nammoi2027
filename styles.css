@@ -308,6 +308,9 @@ progress::-moz-progress-bar {background:linear-gradient(90deg,#bd75c4,#ffd693)}
 .clock b {font:400 clamp(1.85rem,8.5vw,4rem)/1.1 var(--display);font-variant-numeric:tabular-nums;color:var(--gold)}
 .clock span {font-size:.64rem;color:#e9d8fb;margin-top:6px}
 #new-year-welcome {font:400 clamp(1.35rem,5vw,1.8rem)/1.4 var(--display);color:var(--gold)}
+#countdown-invite {color:var(--muted);font-size:.89rem;text-wrap:balance}
+#new-year-count {letter-spacing:.06em;overflow-wrap:anywhere;text-wrap:balance}
+#wish-form label,#final-greeting {overflow-wrap:anywhere;text-wrap:balance}
 #experience-button::after {content:"✦" / "";font-size:1.3em;line-height:1}
 #countdown-clock:focus {outline:none}
 #countdown-clock b {display:block;font:400 clamp(5.6rem,25vw,10rem)/1 var(--display);font-variant-numeric:tabular-nums;color:var(--gold);text-shadow:0 0 36px #f5a9c8c9}

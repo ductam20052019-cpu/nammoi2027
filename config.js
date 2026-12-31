@@ -1,18 +1,15 @@
 export default {
-  recipient: 'Bạn',
   sender: 'Tiny',
   dialogue: [
-    'Ơ... Bạn đến rồi à?',
-    'Tiny đang đợi bạn đấy!',
-    '2026 sắp trở thành một kỷ niệm rồi.',
-    'Cùng Tiny chào đón năm 2027 nhé!',
+    'Ơ, bạn đến rồi à? 👀',
+    'Khoan đã... Mình còn chưa biết tên bạn mà!',
   ],
   afterMidnightDialogue: [
     'Ơ, sang 2027 mất rồi à?',
     'Thôi kệ, mình đón giao thừa lại một lần nữa nhé!',
   ],
-  reflections: [
-    'Cảm ơn vì đã cố gắng suốt một năm qua.',
+  reflections: name => [
+    `Suốt một năm qua, ${name} đã cố gắng rất nhiều rồi.`,
     'Dù 2026 có vui hay buồn...',
     'Bạn cũng đã làm rất tốt rồi.',
     'Những điều chưa trọn vẹn, hãy để lại phía sau nhé.',

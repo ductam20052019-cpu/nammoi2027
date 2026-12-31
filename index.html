@@ -17,12 +17,12 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Tiny cùng ngựa và dê chào năm mới 2027.">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=manual-clock-1">
-  <link rel="stylesheet" href="./intro.css?v=fullscreen-1">
+  <link rel="stylesheet" href="./styles.css?v=visitor-1">
+  <link rel="stylesheet" href="./intro.css?v=visitor-1">
   <link rel="stylesheet" href="./year-transition.css?v=year-countdown-1">
   <link rel="stylesheet" href="./tiny-character.css?v=2">
   <title>Tiny — Tạm biệt 2026, Chào 2027!</title>
-  <script type="module" src="./script.js?v=manual-clock-1"></script>
+  <script type="module" src="./script.js?v=visitor-1"></script>
 </head>
 <body>
   <audio id="background-music" src="./assets/audio/tiny-2027-bgm.mp3" preload="none" loop hidden></audio>
@@ -80,6 +80,15 @@
         <button class="opening-wake" id="wake-tiny" type="button"><span>Chạm nhẹ để đánh thức Tiny...</span></button>
         <div id="greeting" aria-hidden="true"></div>
         <p id="greeting-accessible" class="sr-only" role="status"></p>
+        <form id="name-form" autocomplete="off" hidden>
+          <label for="visitor-name">Mình nên gọi bạn là gì nhỉ?</label>
+          <input id="visitor-name" type="text" placeholder="Nhập tên hoặc biệt danh..." enterkeyhint="go"
+            autocorrect="off" spellcheck="false" aria-describedby="name-error">
+          <p id="name-error" role="alert"></p>
+          <button id="name-submit" type="submit">Đi thôi! ✨</button>
+          <button id="name-skip" type="button">Bỏ qua, cứ gọi mình là bạn nhé.</button>
+        </form>
+        <button id="change-name" type="button" hidden>Đổi tên</button>
         <h1 id="intro-title" hidden><span>Goodbye 2026</span><span class="opening-divider">—</span><em>Hello 2027</em></h1>
       </section>
 
@@ -107,7 +116,7 @@
         <div class="side-content">
           <p class="kicker">✦ &nbsp; MỘT CHÚT ÁNH SÁNG</p>
           <h2 id="charge-title" tabindex="-1">Nạp năng lượng<br><em>cho Tiny</em></h2>
-          <p id="charge-message">Tiny cần thêm chút năng lượng để mở cánh cổng sang năm mới.</p>
+          <p id="charge-message"></p>
           <div class="meter"><progress id="charge-meter" aria-label="Năng lượng của Tiny" value="0" max="100"></progress><output id="charge-value" aria-hidden="true">0%</output></div>
           <button class="gold-button" type="button" id="charge-button" aria-describedby="charge-hint">Nạp năng lượng <span aria-hidden="true">✦</span></button>
           <p class="micro" id="charge-hint">Nhấn giữ hoặc chạm nhiều lần</p>
@@ -137,11 +146,12 @@
             <div><b></b><span>Giây</span></div>
           </div>
           <p id="new-year-welcome" role="status" hidden>Chào mừng năm 2027!</p>
+          <p id="countdown-invite"></p>
           <button class="gold-button" id="experience-button" type="button">Trải nghiệm giao thừa ngay</button>
         </div>
         <div id="countdown-clock" role="timer" aria-label="Đếm ngược cùng Tiny" tabindex="-1" hidden><b></b></div>
         <div class="celebration" id="celebration" hidden>
-          <p class="kicker" id="new-year-count" aria-hidden="true"></p>
+          <p class="kicker" id="new-year-count"></p>
           <div class="year-act" id="year-act" data-phase="ready">
             <h2 class="year" tabindex="-1" id="new-year" aria-label="2026">
               <span class="year-prefix" aria-hidden="true">202</span><span class="year-slot" aria-hidden="true">
@@ -234,7 +244,7 @@
       <section class="scene final centered" id="final" aria-labelledby="final-title" hidden>
         <p class="kicker">✦ &nbsp; HẸN GẶP LẠI &nbsp; ✦</p>
         <h2 id="final-title" tabindex="-1">365 ngày mới</h2>
-        <p>365 ngày mới đang chờ bạn phía trước.<br>Hẹn gặp bạn trong những điều tuyệt vời của 2027 nhé!</p>
+        <p><span id="final-greeting"></span><br>Hẹn gặp bạn trong những điều tuyệt vời của 2027 nhé!</p>
         <p class="firework-hint">Chạm vào bầu trời để bắn pháo hoa!</p>
         <div class="actions final-actions">
           <button class="firework-button" id="final-firework-button" type="button">

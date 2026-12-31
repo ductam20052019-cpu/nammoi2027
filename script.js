@@ -1,7 +1,7 @@
-import config from './config.js?v=new-year-clock-1';
+import config from './config.js?v=visitor-1';
 import { NightEffects } from './night.js?v=2027-playground-2';
 import { Soundtrack } from './audio.js?v=persistent-audio-1';
-import { TinyCharacter } from './tiny-character.js?v=countdown-reset-1';
+import { TinyCharacter } from './tiny-character.js?v=visitor-1';
 
 const $ = selector => document.querySelector(selector);
 const stage = $('#stage');
@@ -26,7 +26,33 @@ const storage = {
 };
 const wishesKey = 'tiny-2027:wishes';
 const soundKey = 'tiny-2027:muted';
-const recipient = Array.from((query.get('to') || '').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu, '').trim()).slice(0, 48).join('') || config.recipient;
+const visitorKey = 'tiny-2027:visitor';
+const graphemes = typeof Intl.Segmenter === 'function' && new Intl.Segmenter('vi', { granularity: 'grapheme' });
+function limitName(value) {
+  const text = value.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu, '');
+  const parts = graphemes ? graphemes.segment(text) : text;
+  let count = 0, end = 0;
+  for (const part of parts) {
+    if (++count > 24) return text.slice(0, end);
+    end += (part.segment ?? part).length;
+  }
+  return text;
+}
+
+// null means we haven't asked yet. An empty string remembers an explicit skip.
+const visitor = {
+  name: null,
+  get address() { return this.name || 'bạn'; },
+  get subject() { return this.name || 'Bạn'; },
+  remember(name) {
+    this.name = name;
+    try { sessionStorage.setItem(visitorKey, name); } catch { /* Keep the in-memory choice. */ }
+  },
+};
+try {
+  const saved = sessionStorage.getItem(visitorKey);
+  if (saved !== null) visitor.name = limitName(saved).trim();
+} catch { /* Storage can be unavailable in private browsing. */ }
 for (const [role, color] of Object.entries(config.colors)) {
   document.documentElement.style.setProperty(`--${role}`, color);
 }
@@ -225,6 +251,13 @@ function intro(local) {
   const wake = $('#wake-tiny');
   const title = $('#intro-title');
   const spoken = $('#greeting-accessible');
+  const form = $('#name-form');
+  const input = $('#visitor-name');
+  const error = $('#name-error');
+  const change = $('#change-name');
+  let dialogue;
+  let eyeMotion;
+  local.signal.addEventListener('abort', () => dialogue?.stop(), { once: true });
   const pendingWake = Boolean(wake.dataset.pending);
   delete wake.dataset.pending;
   let lastInput = -Infinity;
@@ -232,6 +265,8 @@ function intro(local) {
 
   setOpeningPhase('sleep');
   wake.hidden = false;
+  form.hidden = change.hidden = true;
+  greet.hidden = false;
   title.hidden = true;
   face.dataset.expression = 'curious';
   face.classList.remove('blinking');
@@ -268,7 +303,7 @@ function intro(local) {
   }
 
   function follow(event) {
-    if (motion.matches || document.hidden || !['sleep', 'dialogue'].includes(film.dataset.opening)) return;
+    if (motion.matches || document.hidden || !['sleep', 'dialogue', 'naming'].includes(film.dataset.opening)) return;
     lastInput = performance.now();
     gaze(clamp((event.clientX - innerWidth / 2) * .12, -40, 40),
       clamp((event.clientY - innerHeight / 2) * .083, -20, 20));
@@ -280,14 +315,12 @@ function intro(local) {
     local.after(1550, blink);
   }
 
-  function beginWake(event) {
-    if (film.dataset.opening !== 'sleep' || (event && !event.isTrusted)) return;
+  function speak(lines, complete) {
+    dialogue?.stop();
+    dialogue = new SceneScope();
     setOpeningPhase('dialogue');
-    tinyActor.setMood('curious');
-    wake.hidden = true;
-    face.classList.remove('blinking');
-    face.dataset.expression = 'surprised';
-    const lines = Date.now() >= newYearAt ? config.afterMidnightDialogue : config.dialogue;
+    greet.hidden = false;
+    greet.replaceChildren();
     spoken.textContent = lines.join(' ');
 
     const displays = lines.map(() => {
@@ -296,23 +329,109 @@ function intro(local) {
       greet.append(line);
       return line;
     });
-    local.after(duration(440), () => { face.dataset.expression = 'happy'; });
-    typeText(displays, lines, local, 29, () => {
-      local.after(duration(760, 3200), () => {
-        if (!motion.matches) setOpeningPhase('embers');
-        local.after(duration(780), () => {
-          setOpeningPhase('reveal');
-          title.hidden = false;
-          tinyActor.setMood('excited', { action: 'act-joy', particles: 'spark', particleCount: 3 });
-          local.after(duration(3500, 1550), () => go('charge'));
-          local.after(duration(900), () => {
-            if (!document.hidden && !motion.matches) sky.fireworks();
-          });
-        });
-      });
+    dialogue.after(duration(440), () => { face.dataset.expression = 'happy'; });
+    typeText(displays, lines, dialogue, 29, () => {
+      dialogue.after(duration(1100, 2400), complete);
     }, 330, 1, 230);
+  }
 
+  function reveal() {
+    change.hidden = true;
+    setOpeningPhase('embers');
+    local.after(duration(780), () => {
+      setOpeningPhase('reveal');
+      title.hidden = false;
+      tinyActor.setMood('excited', { action: 'act-joy', particles: 'spark', particleCount: 3 });
+      local.after(duration(3500, 1550), () => go('charge'));
+      local.after(duration(900), () => {
+        if (!document.hidden && !motion.matches) sky.fireworks();
+      });
+    });
+  }
+
+  function fitKeyboard() {
+    if (form.hidden) return;
+    const viewport = window.visualViewport;
+    const height = viewport?.height ?? innerHeight;
+    const opening = $('#intro');
+    opening.style.setProperty('--visible-height', `${height}px`);
+    opening.style.setProperty('--viewport-top', `${viewport?.offsetTop ?? 0}px`);
+    opening.classList.toggle('compact-name', height < 380);
+  }
+  local.on(window.visualViewport || window, 'resize', fitKeyboard);
+  if (window.visualViewport) local.on(window.visualViewport, 'scroll', fitKeyboard);
+
+  function moveEyesFrom(previousTop) {
+    if (motion.matches) return;
+    eyeMotion?.cancel();
+    const distance = previousTop - face.getBoundingClientRect().top;
+    eyeMotion = face.animate([{ transform: `translateY(${distance}px)` }, { transform: 'translateY(0)' }],
+      { composite: 'add', duration: 420, easing: 'cubic-bezier(.2,.7,.3,1)' });
+  }
+
+  function askName() {
+    const previousTop = face.getBoundingClientRect().top;
+    dialogue.stop();
+    change.hidden = greet.hidden = true;
+    spoken.textContent = '';
+    setOpeningPhase('naming');
+    face.dataset.expression = 'curious';
+    gaze(0, 0);
+    error.textContent = '';
+    // Older links can suggest a name, but only the visitor can confirm it.
+    input.value = visitor.name ?? limitName(query.get('to') || '');
+    form.hidden = false;
+    fitKeyboard();
+    moveEyesFrom(previousTop);
+  }
+
+  function answer(name) {
+    if (form.hidden) return;
+    const previousTop = face.getBoundingClientRect().top;
+    visitor.remember(name);
+    input.blur();
+    form.hidden = true;
+    face.dataset.expression = 'surprised';
+    speak(name ? [`À há, ${name} hả!`, 'Mình nhớ rồi nha! 😆', 'Giờ thì cùng mình đón năm mới thôi nào!']
+      : ['Bí ẩn thế nhỉ? 👀', 'Không sao, cùng mình đón năm mới thôi nào!'], reveal);
+    moveEyesFrom(previousTop);
+  }
+
+  function editName(event) {
+    error.textContent = '';
+    if (event.isComposing) return;
+    const limited = limitName(input.value.trimStart().replace(/\s+/gu, ' '));
+    if (limited !== input.value) input.value = limited;
+  }
+  local.on(input, 'input', editName);
+  local.on(input, 'compositionend', editName);
+  local.on(form, 'submit', event => {
+    event.preventDefault();
+    if (form.hidden) return;
+    const name = limitName(input.value.trim().replace(/\s+/gu, ' ')).trim();
+    if (name) answer(name);
+    else {
+      error.textContent = 'Nhập tên hoặc chọn “Bỏ qua” nhé.';
+      input.focus();
+    }
+  });
+  local.on($('#name-skip'), 'click', () => answer(''));
+  local.on(change, 'click', () => { if (!change.hidden) askName(); });
+
+  function beginWake(event) {
+    if (film.dataset.opening !== 'sleep' || (event && !event.isTrusted)) return;
     tryAudio(() => sound.unlock());
+    tinyActor.setMood('curious');
+    wake.hidden = true;
+    face.classList.remove('blinking');
+    face.dataset.expression = 'surprised';
+    if (visitor.name === null) {
+      speak(config.dialogue, askName);
+    } else {
+      change.hidden = false;
+      const lines = Date.now() >= newYearAt ? config.afterMidnightDialogue : ['Cùng mình đón năm mới nhé!'];
+      speak([`Chào ${visitor.address}, mình lại gặp nhau rồi! 👀`, ...lines], reveal);
+    }
   }
 
   local.on(wake, 'click', beginWake);
@@ -339,7 +458,7 @@ function charge(local) {
   hint.hidden = false;
   portal.hidden = true;
   status.textContent = '';
-  message.textContent = 'Tiny cần thêm chút năng lượng để mở cánh cổng sang năm mới.';
+  message.textContent = `${visitor.subject} ơi, giúp mình một tay với!`;
 
   function stopHold() {
     if (held !== null) {
@@ -430,7 +549,7 @@ function charge(local) {
 function memories(local) {
   const reflections = $('#reflections');
   reflections.replaceChildren();
-  config.reflections.forEach((line, index) => {
+  config.reflections(visitor.address).forEach((line, index) => {
     const p = document.createElement('p');
     p.textContent = line;
     if (!motion.matches) {
@@ -457,6 +576,7 @@ function countdown(local) {
   const liveClock = $('#new-year-clock');
   const units = liveClock.querySelectorAll('b');
   const experience = $('#experience-button');
+  $('#countdown-invite').textContent = `${visitor.subject} sẵn sàng chưa nào?`;
   const clock = $('#countdown-clock');
   const number = clock.querySelector('b');
   const again = $('#celebration-experience');
@@ -582,8 +702,8 @@ function countdown(local) {
     stage.classList.add('celebrating', 'fireworks-playground');
     act.dataset.phase = 'complete';
     tinyActor.onFireworksCelebration();
-    year.setAttribute('aria-label', 'Chúc mừng năm mới 2027');
-    yearCount.textContent = '✦ Chúc mừng năm mới ✦';
+    year.setAttribute('aria-label', '2027');
+    yearCount.textContent = visitor.name ? `Chúc mừng năm mới, ${visitor.name}!` : 'Chúc bạn năm mới vui vẻ!';
     tryAudio(() => {
       sound.setLevel(1.12);
     });
@@ -808,7 +928,7 @@ function flight(local) {
     timer = 0;
     stage.classList.remove('flying');
     delivery.hidden = false;
-    message.textContent = 'Thư đã đến. Chạm vào phong bì để mở nhé!';
+    message.textContent = `Mình có một món quà nhỏ dành cho ${visitor.address} đây!`;
     tinyActor.setMood('excited', { action: 'act-bounce', particles: 'spark', particleCount: 3 });
     const point = sky.pointFor(delivery);
     sky.sparks(point.x, point.y, 19);
@@ -858,7 +978,7 @@ function letter(local) {
   paper.hidden = true;
   next.hidden = true;
   paper.style.removeProperty('--letter-from');
-  heading.textContent = `Gửi ${recipient},`;
+  heading.textContent = `Gửi ${visitor.address},`;
   $('.letter .kicker').textContent = `✦  Từ ${config.sender}, gửi bạn  ✦`;
   $('#signature').textContent = `Thương mến, ${config.sender} ♡`;
   $('#letter-copy').replaceChildren(...config.letter.map(line => {
@@ -902,6 +1022,7 @@ function letter(local) {
 }
 
 function wishes(local) {
+  $('#wish-form label').textContent = `Năm 2027, ${visitor.address} mong muốn điều gì nhỉ?`;
   const form = $('#wish-form');
   const input = $('#wish');
   const status = $('#wish-status');
@@ -944,11 +1065,12 @@ function wishes(local) {
 }
 
 function final(local) {
+  $('#final-greeting').textContent = `Chúc ${visitor.address} có một năm 2027 thật rực rỡ!`;
   const status = $('#share-status');
   const link = $('#share-link');
   const shareData = {
     title: 'Chúc mừng năm mới 2027!',
-    text: 'Gửi cậu một món quà nhỏ đầu năm. Cùng Tiny chào đón 2027 nhé!',
+    text: 'Mình gửi bạn một món quà nhỏ đầu năm. Cùng đón năm 2027 nhé!',
     url: $('meta[property="og:url"]').content,
   };
   let sharing = false;

@@ -14,7 +14,7 @@ Mở [Tiny trên máy](http://127.0.0.1:4174/). Lệnh này phục vụ trực t
 
 ## Kịch bản
 
-1. Chạm nhẹ để đánh thức Tiny trong bóng tối. Tiny nhìn theo chuột hoặc tay chạm, gõ lời chào rồi hé mở bầu trời giao thừa.
+1. Chạm nhẹ để đánh thức Tiny trong bóng tối. Khi Tiny hỏi tên, nhập tên hoặc biệt danh rồi nhấn Enter hay “Đi thôi!”. Bạn cũng có thể bỏ qua.
 2. Giữ hoặc chạm nút để tăng năng lượng từ 0% đến 100% và mở cổng ánh sáng.
 3. Đọc lời tạm biệt năm cũ giữa ánh sáng vàng. Nút tạm biệt làm số 2026 tan thành hạt.
 4. Chờ đến giao thừa hoặc bấm “Trải nghiệm giao thừa ngay” để đếm từ 10 đến 1 cùng Tiny. Khi đến giao thừa hoặc kết thúc lượt đếm, chú dê đá văng chú ngựa và số 6, rồi số 7 nảy vào chỗ trống. Sau đó, bốn tên lửa bung hàng trăm hạt vàng thành số 2027 trên bầu trời, tiếp nối bằng loạt pháo hoa nhiều màu có đuôi sáng.
@@ -25,18 +25,22 @@ Mở [Tiny trên máy](http://127.0.0.1:4174/). Lệnh này phục vụ trực t
 
 ## Cá nhân hóa
 
+Tiny nhớ tên (tối đa 24 ký tự) hoặc lựa chọn bỏ qua trong `sessionStorage` của tab. Khi xem lại hoặc tải lại trang, đánh thức Tiny rồi chọn “Đổi tên” trong lúc Tiny chào. Nếu trình duyệt chặn lưu trữ, lựa chọn chỉ có hiệu lực đến khi tải lại trang.
+
+Liên kết cũ có tham số `to` chỉ gợi ý tên trong ô nhập. Tên được nhập không gửi lên máy chủ. Nút chia sẻ luôn dùng địa chỉ gốc https://tiny-giao-thua-2027.web.app/.
+
 Các mục dưới đây có thể chỉnh trong [config.js](./config.js).
 
 | Thuộc tính | Tùy chỉnh |
 | --- | --- |
-| `recipient`, `sender` | Tên người nhận và chữ ký. `?to=Ng%E1%BB%8Dc` đặt tên người nhận thành Ngọc. |
+| `sender` | Chữ ký trong thư. |
 | `dialogue`, `reflections`, `letter` | Lời thoại, lời tạm biệt và từng đoạn thư. |
 | `music.volume` | Mức âm lượng của nhạc nền. Nguồn MP3 nằm ở thẻ `background-music` trong `index.html` và phát sau khi đánh thức Tiny. |
-
-Khi bấm nút trải nghiệm hoặc xem lại, đồng hồ thực biến mất. Tiny đếm từ 10 đến 1, mỗi số một giây. Lượt đếm tạm dừng khi tab bị ẩn và không bị ngắt khi sang năm mới.
 | `colors` | Màu chủ đạo cho giao diện và hạt sáng. |
 
-Nếu đang xem đồng hồ thực lúc 00:00 ngày 01/01/2027 (UTC+7), bạn sẽ thấy màn chuyển năm tự động bắt đầu. Nếu vào cảnh hoặc trở lại tab từ thời điểm đó, bạn sẽ thấy “Chào mừng năm 2027!” và nút “Trải nghiệm lại giao thừa”. Liên kết chia sẻ mang theo tên người nhận trong URL. Điều ước được lưu theo trình duyệt và địa chỉ website.
+Khi bấm nút trải nghiệm hoặc xem lại, đồng hồ thực biến mất. Tiny đếm từ 10 đến 1, mỗi số một giây. Lượt đếm tạm dừng khi tab bị ẩn và không bị ngắt khi sang năm mới.
+
+Nếu đang xem đồng hồ thực lúc 00:00 ngày 01/01/2027 (UTC+7), bạn sẽ thấy màn chuyển năm tự động bắt đầu. Nếu vào cảnh hoặc trở lại tab từ thời điểm đó, bạn sẽ thấy “Chào mừng năm 2027!” và nút “Trải nghiệm lại giao thừa”. Điều ước được lưu theo trình duyệt và địa chỉ website.
 
 ## Tham chiếu và tài nguyên
 
@@ -60,6 +64,7 @@ node --check audio.js
 npm install --no-save --package-lock=false playwright
 npx playwright install chromium
 node --test tests/browser.test.mjs
+node --test tests/visitor.test.mjs
 node --test tests/countdown.test.mjs
 ```
 

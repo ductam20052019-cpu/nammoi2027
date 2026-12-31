@@ -50,6 +50,11 @@ async function wakeTiny(page, touch = false) {
   const wake = page.locator('#wake-tiny');
   if (touch) await wake.tap();
   else await wake.click();
+  if (!await page.locator('#change-name').isVisible()) {
+    const skip = page.locator('#name-skip');
+    if (touch) await skip.tap();
+    else await skip.click();
+  }
   await chapter(page, 'charge');
 }
 
@@ -292,9 +297,9 @@ test('midnight during memories leaves the visitor there and offers replay on arr
 });
 
 async function verifyOpeningHandoff(page, touch = false) {
-  await page.locator('#greeting').getByText('Ơ... Bạn đến rồi à?', { exact: true }).waitFor();
-  await page.locator('#greeting').getByText('Cùng Tiny chào đón năm 2027 nhé!', { exact: true }).waitFor();
-  assert.equal(await page.locator('#greeting > div').count(), 4);
+  await page.locator('#name-form').waitFor();
+  assert.deepEqual(await page.locator('#greeting > div').allTextContents(), config.dialogue);
+  await page.locator('#name-skip').click();
   await page.locator('.film[data-opening="reveal"] #intro-title').waitFor();
   await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.sky')).opacity) > .9);
   await chapter(page, 'charge');
@@ -395,6 +400,7 @@ test('the soundtrack emits decoded audio when the effects AudioContext cannot re
     probe.analyser.getFloatTimeDomainData(probe.samples);
     return probe.samples.some(sample => Math.abs(sample) > .001);
   });
+  await page.locator('#name-skip').click();
   await chapter(page, 'charge');
   assert.deepEqual(errors, []);
 });
@@ -468,8 +474,10 @@ test('desktop runs the eight scenes with audio, a personal letter and a replay',
   await page.mouse.click(940, 460);
   assert.equal(await page.locator('.film').getAttribute('data-opening'), 'dialogue');
   await page.locator('#opening-face[data-expression="happy"]').waitFor();
-  await page.locator('#greeting').getByText('Cùng Tiny chào đón năm 2027 nhé!', { exact: true }).waitFor();
-  assert.equal(await page.locator('#greeting > div').count(), 4);
+  await page.locator('#name-form').waitFor();
+  assert.equal(await page.locator('#visitor-name').inputValue(), 'Ngọc');
+  await page.locator('#visitor-name').press('Enter');
+  await page.locator('#greeting').getByText('À há, Ngọc hả!', { exact: true }).waitFor();
   await page.locator('.film[data-opening="embers"]').waitFor();
   await page.locator('.film[data-opening="reveal"] #intro-title').waitFor();
   await chapter(page, 'charge');
@@ -544,14 +552,14 @@ test('compact touch layout, post-midnight entry, HTML-safe recipient and unavail
     } });
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { window.clipboardAttempts++; } } });
   });
-  const recipient = '<svg data-test="ngoc"></svg>';
-  const address = new URL(url);
-  address.searchParams.set('to', recipient);
+  const recipient = '<svg data-test="ngoc">';
   await page.clock.install({ time: new Date('2027-01-01T02:05:00.000Z') });
-  await page.goto(address.href);
+  await page.goto(url);
   await chapter(page, 'intro');
   await noOverflow(page);
-  await wakeTiny(page, true);
+  await page.locator('#wake-tiny').tap();
+  await page.locator('#visitor-name').fill(recipient);
+  await page.locator('#name-submit').tap();
   await chapter(page, 'charge');
   for (let i = 0; i < 10; i++) await page.locator('#charge-button').tap();
   assert.equal(await page.locator('#charge-value').textContent(), '100%');
@@ -588,7 +596,7 @@ test('compact touch layout, post-midnight entry, HTML-safe recipient and unavail
   assert.equal(shares.length, 2);
   assert.deepEqual(shares[1], {
     title: 'Chúc mừng năm mới 2027!',
-    text: 'Gửi cậu một món quà nhỏ đầu năm. Cùng Tiny chào đón 2027 nhé!',
+    text: 'Mình gửi bạn một món quà nhỏ đầu năm. Cùng đón năm 2027 nhé!',
     url: shareUrl,
   });
   await noOverflow(page);
@@ -731,7 +739,9 @@ test('Tiny reacts to taps, double taps, repeated taps, long press, inactivity, a
   assert.equal(await tinySet.getAttribute('data-tiny-state'), 'sleepy');
   await page.locator('#wake-tiny').tap();
   assert.equal(await tinySet.getAttribute('data-tiny-state'), 'curious');
-  await page.clock.runFor(7500);
+  await page.clock.runFor(4500);
+  await page.locator('#name-skip').tap();
+  await page.clock.runFor(5000);
   assert.equal(await tinySet.getAttribute('data-tiny-state'), 'excited');
   await page.clock.runFor(4000);
   await chapter(page, 'charge');
@@ -751,7 +761,7 @@ test('Tiny reacts to taps, double taps, repeated taps, long press, inactivity, a
   assert.ok(await page.locator('.tiny-particle.is-zzz').count() >= 1);
   await tapTiny();
   assert.equal(await tinySet.getAttribute('data-tiny-state'), 'surprised');
-  assert.match(await speech.textContent(), /Tiny tỉnh liền/);
+  assert.match(await speech.textContent(), /Mình tỉnh liền/);
 
   // Wait >1.4s then test Single Tap -> Double Tap -> Repeated Taps (annoyed -> forgive + cooldown)
   await page.clock.runFor(1600);
@@ -775,7 +785,7 @@ test('Tiny reacts to taps, double taps, repeated taps, long press, inactivity, a
   await page.clock.runFor(150);
   await tapTiny();
   assert.equal(await tinySet.getAttribute('data-tiny-state'), 'happy');
-  assert.equal(await speech.textContent(), 'Thôi, thương bạn nên bỏ qua đó!');
+  assert.equal(await speech.textContent(), 'Thôi, mình bỏ qua cho bạn đó!');
 
   // Cooldown finished -> Long press shake
   await page.clock.runFor(1500);

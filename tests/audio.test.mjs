@@ -97,6 +97,10 @@ for (const [profile, options] of [
     assert.equal(await track.evaluate(audio => audio.loop), true);
     assert.ok(responses.some(response => response.ok() && /^audio\/(?:mpeg|mp3)/i.test(response.headers()['content-type'] || '')));
 
+    await page.locator('#visitor-name').fill('Hà My');
+    await expectPlaying(page);
+    await play('#name-submit');
+    await expectPlaying(page);
     const charge = page.locator('#stage[data-scene="charge"] #charge-button');
     await charge.waitFor();
     await play('.sound');
