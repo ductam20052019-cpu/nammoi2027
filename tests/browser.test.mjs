@@ -193,6 +193,36 @@ for (const [layout, options] of [
   });
 }
 
+test('Vietnam midnight updates only the opening clock during dialogue', async t => {
+  const page = await browser.newPage({ timezoneId: 'America/Los_Angeles', reducedMotion: 'reduce' });
+  t.after(() => page.close());
+  const midnight = Date.parse('2027-01-01T00:00:00+07:00');
+  await page.clock.install({ time: new Date(midnight - 10_000) });
+  await page.clock.pauseAt(new Date(midnight - 1500));
+  await page.goto(url);
+  const time = page.locator('#new-year-time');
+  const welcome = page.locator('#new-year-welcome');
+  assert.equal(await time.innerText(), '00:00:02');
+  await page.clock.runFor(500);
+  assert.equal(await time.innerText(), '00:00:01');
+  await page.locator('#wake-tiny').click();
+  const lines = page.locator('#greeting > div');
+  assert.deepEqual(await lines.allTextContents(), config.dialogue);
+  await page.clock.runFor(999);
+  assert.equal(await time.innerText(), '00:00:01');
+  assert.equal(await welcome.isVisible(), false);
+  await page.clock.runFor(1);
+  assert.equal(await time.isVisible(), false);
+  assert.equal(await time.textContent(), '');
+  assert.equal(await welcome.innerText(), 'Chào mừng năm 2027!');
+  assert.ok(await welcome.isVisible());
+  await chapter(page, 'intro');
+  assert.equal(await page.locator('.film').getAttribute('data-opening'), 'dialogue');
+  assert.deepEqual(await lines.allTextContents(), config.dialogue);
+  await page.clock.runFor(4000);
+  await chapter(page, 'charge');
+});
+
 async function verifyOpeningHandoff(page, touch = false) {
   await page.locator('#greeting').getByText('Ơ... Bạn đến rồi à?', { exact: true }).waitFor();
   await page.locator('#greeting').getByText('Cùng Tiny chào đón năm 2027 nhé!', { exact: true }).waitFor();
@@ -209,6 +239,7 @@ async function verifyOpeningHandoff(page, touch = false) {
 test('a background click wakes Tiny and reaches interactive charging even when audio is denied', async t => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   t.after(() => page.close());
+  await page.clock.setFixedTime(new Date('2026-12-31T20:00:00+07:00'));
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
@@ -303,6 +334,7 @@ test('the soundtrack emits decoded audio when the effects AudioContext cannot re
 test('a touch on the opening is kept while the story script is still loading', async t => {
   const page = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } });
   t.after(() => page.close());
+  await page.clock.setFixedTime(new Date('2026-12-31T20:00:00+07:00'));
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   let releaseScript;

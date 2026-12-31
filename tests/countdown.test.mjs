@@ -18,6 +18,7 @@ const dates = [
   ['January 1 exactly at midnight', '2027-01-01T00:00:00+07:00', 'Asia/Ho_Chi_Minh'],
   ['January 1 after midnight', '2027-01-01T00:05:00+07:00', 'Asia/Tokyo'],
   ['January 2', '2027-01-02T09:00:00+07:00', 'Europe/Paris'],
+  ['January 6', '2027-01-06T12:00:00+07:00', 'America/New_York'],
   ['July 15', '2027-07-15T12:00:00+07:00', 'America/Los_Angeles'],
 ];
 
@@ -141,7 +142,7 @@ function verifyPlayback(events, expectBackground) {
   return { visibleMs, hiddenTime, digitDurations, events };
 }
 
-test('independent countdown on five simulated dates', { concurrency: 2 }, async t => {
+test('independent countdown across simulated dates', { concurrency: 2 }, async t => {
   const startedAt = new Date().toISOString();
   const evidence = [];
   await Promise.all(dates.map(([label, date, timezoneId]) => t.test(label, { timeout: 100_000 }, async subtest => {
@@ -166,7 +167,16 @@ test('independent countdown on five simulated dates', { concurrency: 2 }, async 
     await wake.waitFor({ timeout: 15_000 }).catch(error => {
       throw new Error(JSON.stringify({ errors, failedScripts }), { cause: error });
     });
+    const beforeMidnight = date.startsWith('2026');
+    assert.deepEqual(await page.locator('#new-year-clock p:visible').allTextContents(),
+      beforeMidnight ? ['Đếm ngược đến 2027 · UTC+7', '00:00:20'] : ['Chào mừng năm 2027!']);
     await wake.click();
+    if (!beforeMidnight) {
+      assert.deepEqual(await page.locator('#greeting > div').allTextContents(), [
+        'Ơ, sang 2027 mất rồi à?',
+        'Thôi kệ, mình đón giao thừa lại một lần nữa nhé!',
+      ]);
+    }
     const charge = page.locator('#stage[data-scene="charge"] #charge-button');
     await charge.waitFor();
     for (let i = 0; i < 10; i++) await charge.press('Enter');
@@ -177,6 +187,7 @@ test('independent countdown on five simulated dates', { concurrency: 2 }, async 
     await page.locator('#countdown-clock').waitFor();
     await rapidClicks(page);
     await page.waitForFunction(() => document.querySelector('#countdown-clock b').textContent === '7');
+    if (beforeMidnight) await page.clock.setFixedTime(new Date('2027-01-01T00:00:00+07:00'));
     await delay(200);
     await other.bringToFront();
     await page.waitForFunction(() => document.hidden, null, { polling: 50 });

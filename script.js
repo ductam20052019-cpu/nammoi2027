@@ -1,4 +1,4 @@
-import config from './config.js?v=persistent-audio-1';
+import config from './config.js?v=new-year-clock-1';
 import { NightEffects } from './night.js?v=2027-playground-2';
 import { Soundtrack } from './audio.js?v=persistent-audio-1';
 import { TinyCharacter } from './tiny-character.js?v=countdown-reset-1';
@@ -218,12 +218,44 @@ function setOpeningPhase(phase) {
   themeColor.content = showCity ? themeColor.dataset.cityColor : '#000000';
 }
 
+const newYearAt = Date.parse('2027-01-01T00:00:00+07:00');
+
+// Only the opening display follows wall time. It never advances the story.
+function showNewYearClock(local) {
+  const label = $('#new-year-label');
+  const time = $('#new-year-time');
+  const welcome = $('#new-year-welcome');
+  let timer;
+
+  function render() {
+    clearTimeout(timer);
+    const remaining = newYearAt - Date.now();
+    label.hidden = time.hidden = remaining <= 0;
+    welcome.hidden = remaining > 0;
+    if (remaining <= 0) {
+      time.textContent = '';
+      return;
+    }
+    const seconds = Math.ceil(remaining / 1000);
+    const days = Math.floor(seconds / 86400);
+    const hms = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
+      .map(value => String(value).padStart(2, '0')).join(':');
+    time.textContent = days ? `${days} ngày ${hms}` : hms;
+    timer = setTimeout(render, remaining % 1000 || 1000);
+  }
+
+  render();
+  local.on(document, 'visibilitychange', render);
+  local.on(window, 'pageshow', render);
+  local.signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+}
+
 function intro(local) {
   const face = $('#opening-face');
   const wake = $('#wake-tiny');
   const title = $('#intro-title');
   const spoken = $('#greeting-accessible');
-  const lines = config.dialogue;
+  showNewYearClock(local);
   const pendingWake = Boolean(wake.dataset.pending);
   delete wake.dataset.pending;
   let lastInput = -Infinity;
@@ -286,6 +318,7 @@ function intro(local) {
     wake.hidden = true;
     face.classList.remove('blinking');
     face.dataset.expression = 'surprised';
+    const lines = Date.now() >= newYearAt ? config.afterMidnightDialogue : config.dialogue;
     spoken.textContent = lines.join(' ');
 
     const displays = lines.map(() => {

@@ -7,6 +7,10 @@ export default {
     '2026 sắp trở thành một kỷ niệm rồi.',
     'Cùng Tiny chào đón năm 2027 nhé!',
   ],
+  afterMidnightDialogue: [
+    'Ơ, sang 2027 mất rồi à?',
+    'Thôi kệ, mình đón giao thừa lại một lần nữa nhé!',
+  ],
   reflections: [
     'Cảm ơn vì đã cố gắng suốt một năm qua.',
     'Dù 2026 có vui hay buồn...',
