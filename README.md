@@ -31,7 +31,7 @@ Các mục dưới đây có thể chỉnh trong [config.js](./config.js).
 | --- | --- |
 | `recipient`, `sender` | Tên người nhận và chữ ký. `?to=Ng%E1%BB%8Dc` đặt tên người nhận thành Ngọc. |
 | `dialogue`, `reflections`, `letter` | Lời thoại, lời tạm biệt và từng đoạn thư. |
-| `music.src`, `music.volume` | Đường dẫn âm thanh được phép sử dụng và mức âm lượng. Âm thanh mở sau thao tác đầu tiên. |
+| `music.volume` | Mức âm lượng của nhạc nền. Nguồn MP3 nằm ở thẻ `background-music` trong `index.html` và phát sau khi đánh thức Tiny. |
 
 Cảnh giao thừa luôn đếm từ 10 đến 1 và tạm dừng khi tab bị ẩn. Nút xem lại bắt đầu một lượt đếm mới.
 | `colors` | Màu chủ đạo cho giao diện và hạt sáng. |

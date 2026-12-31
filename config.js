@@ -21,7 +21,7 @@ export default {
     'Năm mới rồi, hãy yêu thương bản thân nhiều hơn.',
     'Happy New Year 2027!',
   ],
-  music: { src: './assets/audio/new-year-bgm.mp3', volume: .46 },
+  music: { volume: .46 },
   colors: {
     midnight: '#080B1E',
     purple: '#1B1640',

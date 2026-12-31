@@ -21,9 +21,10 @@
   <link rel="stylesheet" href="./year-transition.css?v=year-countdown-1">
   <link rel="stylesheet" href="./tiny-character.css?v=2">
   <title>Tiny — Tạm biệt 2026, Chào 2027!</title>
-  <script type="module" src="./script.js?v=story-countdown-2"></script>
+  <script type="module" src="./script.js?v=persistent-audio-1"></script>
 </head>
 <body>
+  <audio id="background-music" src="./assets/audio/tiny-2027-bgm.mp3" preload="none" loop hidden></audio>
   <div class="film" data-opening="sleep">
     <button class="sound" type="button" aria-pressed="true" aria-label="Âm thanh">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -86,6 +87,13 @@
           const wake = document.getElementById('wake-tiny');
           wake.addEventListener('click', event => {
             if (!event.isTrusted || wake.dataset.ready) return;
+            let muted = false;
+            try { muted = JSON.parse(localStorage.getItem('tiny-2027:muted')) === true; } catch {}
+            if (!document.hidden && (!muted || new URLSearchParams(location.search).get('sound') === 'on')) {
+              const music = document.getElementById('background-music');
+              try { music.volume = .35; } catch {}
+              try { music.play()?.catch(() => {}); } catch {}
+            }
             wake.dataset.pending = 'true';
             wake.hidden = true;
             wake.closest('.film').dataset.opening = 'dialogue';

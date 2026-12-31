@@ -1,6 +1,6 @@
-import config from './config.js?v=story-countdown-1';
+import config from './config.js?v=persistent-audio-1';
 import { NightEffects } from './night.js?v=2027-playground-2';
-import { Soundtrack } from './audio.js?v=2027-fireworks-1';
+import { Soundtrack } from './audio.js?v=persistent-audio-1';
 import { TinyCharacter } from './tiny-character.js?v=countdown-reset-1';
 
 const $ = selector => document.querySelector(selector);
@@ -38,7 +38,7 @@ if (enableSound) {
   address.searchParams.delete('sound');
   history.replaceState(history.state, '', address);
 }
-const sound = new Soundtrack(config.music, !enableSound && storage.read(soundKey, false) === true);
+const sound = new Soundtrack(config.music, !enableSound && storage.read(soundKey, false) === true, $('#background-music'));
 const soundButton = $('.sound');
 const greet = $('#greeting');
 const transitions = new AbortController();
@@ -315,7 +315,6 @@ function intro(local) {
 
   local.on(wake, 'click', beginWake);
   wake.dataset.ready = 'true';
-  tryAudio(() => sound.resetForGesture?.());
   if (pendingWake) beginWake();
 }
 
@@ -960,7 +959,7 @@ const starters = { intro, charge, memories, countdown, flight, letter, wishes, f
 function firstGesture(event) {
   if (!event.isTrusted || sound.muted || event.target.closest?.('.sound')) return;
   if (film.dataset.opening === 'sleep') return;
-  if (sound.unlocked && (!sound.context || sound.context.state === 'running') && (!sound.music || !sound.music.paused)) {
+  if ((!sound.context || sound.context.state === 'running') && (!sound.music || !sound.music.paused)) {
     return;
   }
   tryAudio(() => sound.unlock());

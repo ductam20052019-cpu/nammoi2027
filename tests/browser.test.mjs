@@ -251,7 +251,7 @@ test('the sound-on link clears saved mute and still waits for a real wake gestur
   assert.equal(await page.evaluate(() => window.tinyTracks.length), 0);
   await page.mouse.click(25, 110);
   await page.waitForFunction(() => window.tinyTracks.some(media =>
-    media.currentSrc.endsWith('/new-year-bgm.mp3') && media.currentTime > 0 && !media.paused && !media.muted && media.volume > 0
+    media.currentSrc.endsWith('/tiny-2027-bgm.mp3') && media.currentTime > 0 && !media.paused && !media.muted && media.volume > 0
   ));
 });
 
@@ -317,11 +317,17 @@ test('a touch on the opening is kept while the story script is still loading', a
     await page.touchscreen.tap(195, 422);
     await page.locator('#opening-face[data-expression="surprised"]').waitFor({ timeout: 1000 });
     assert.equal(await page.locator('#wake-tiny').isVisible(), false);
+    await page.waitForFunction(() => {
+      const music = document.querySelector('#background-music');
+      return !music.paused && !music.muted && music.currentTime > .15;
+    });
+    await page.evaluate(() => { window.earlyMusic = document.querySelector('#background-music'); });
   } finally {
     releaseScript();
   }
   await page.waitForLoadState('domcontentloaded');
   await verifyOpeningHandoff(page, true);
+  assert.ok(await page.evaluate(() => earlyMusic === document.querySelector('#background-music') && !earlyMusic.paused));
   assert.deepEqual(errors, []);
 });
 
@@ -410,10 +416,12 @@ test('desktop runs the eight scenes with audio, a personal letter and a replay',
   await page.getByText('Đã sao chép link! Gửi cho bạn bè cùng đón năm mới nhé!', { exact: true }).waitFor();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), shareUrl);
   await noOverflow(page);
+  const trackAtReplay = await page.evaluateHandle(() => document.querySelector('#background-music'));
   await page.locator('#replay').click();
   await chapter(page, 'intro');
   assert.equal(await page.locator('.film').getAttribute('data-opening'), 'sleep');
-  assert.ok(await page.evaluate(() => window.tinyMedia.every(media => media.paused)));
+  assert.ok(await trackAtReplay.evaluate(track => !track.paused && !track.muted && track === document.querySelector('#background-music')));
+  await trackAtReplay.dispose();
   await wakeTiny(page);
   await chapter(page, 'charge');
   assert.equal(await page.locator('#charge-value').textContent(), '0%');
@@ -566,7 +574,7 @@ test('midnight particle fireworks follow the original horse/goat act, load real 
   await page.clock.install({ time: new Date('2026-12-31T13:00:00.000Z') });
   await page.goto(url);
   await page.evaluate(async () => {
-    const { Soundtrack } = await import('./audio.js?v=2027-fireworks-1');
+    const { Soundtrack } = await import('./audio.js?v=persistent-audio-1');
     window.midnightCues = [];
     const original = Soundtrack.prototype.firework;
     Soundtrack.prototype.firework = function (name, pan, amount) {

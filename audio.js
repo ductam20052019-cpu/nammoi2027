@@ -1,90 +1,71 @@
 export class Soundtrack {
-  constructor(config, muted) {
+  constructor(config, muted, music = null) {
     this.config = config;
     this.muted = muted;
     this.level = .74;
-    this.music = null;
+    this.music = music;
     this.context = null;
     this.effectsGain = null;
     this.volumeFrame = 0;
     this.initialized = false;
     this.started = false;
-    this.unlocking = false;
-    this.unlocked = false;
+    this.playAttempt = null;
     this.fireworkBuffers = new Map();
     this.fireworkVoices = new Set();
     this.fireworkBus = null;
     this.duck = 1;
     this.duckTimer = 0;
-  }
-
-  resetForGesture() {
-    this.started = false;
-    this.unlocked = false;
-    cancelAnimationFrame(this.volumeFrame);
-    this.music?.pause();
-    if (this.music?.readyState) this.music.currentTime = 0;
+    if (music) {
+      music.muted = muted;
+      music.volume = this.musicVolume();
+    }
   }
 
   unlock() {
-    if (this.muted || document.hidden) return;
     this.started = true;
-    if (!this.initialized) this.setup();
+    if (this.muted || document.hidden) return;
+    this.startMusic();
+    if (!this.initialized) this.setupEffects();
     if (this.context) {
       try {
         if (this.effectsGain) this.effectsGain.gain.value = .35;
         if (this.context.state !== 'running') this.context.resume()?.catch(() => {});
       } catch {}
     }
-    if (!this.music) {
-      this.unlocked = Boolean(this.context && this.context.state === 'running');
-      return;
-    }
-    this.music.muted = false;
-    if (!this.music.paused) {
-      this.unlocked = true;
-      this.fade();
-      return;
-    }
-    if (this.unlocking) return;
-    this.unlocking = true;
-    try {
-      const attempt = this.music.play();
-      if (attempt && typeof attempt.then === 'function') {
-        attempt.then(() => {
-          this.unlocked = this.started && !this.muted;
-          if (this.unlocked && !document.hidden) this.fade();
-          else this.music?.pause();
-        }).catch(() => {
-          this.unlocked = false;
-        }).finally(() => {
-          this.unlocking = false;
-        });
-      } else {
-        this.unlocking = false;
-        this.unlocked = true;
-        this.fade();
-      }
-    } catch {
-      this.unlocking = false;
-      this.unlocked = false;
-    }
   }
 
-  setup() {
-    this.initialized = true;
-    if (this.config?.src) {
-      try {
-        this.music = new Audio();
-        this.music.preload = 'none';
-        this.music.loop = true;
-        this.music.setAttribute('playsinline', '');
-        this.music.src = this.config.src;
-        this.music.volume = this.musicVolume();
-      } catch {
-        this.music = null;
+  startMusic() {
+    const music = this.music;
+    if (!music) return;
+    music.muted = false;
+    if (!music.paused || this.playAttempt) return;
+    try {
+      const attempt = music.play();
+      if (!attempt) {
+        this.fade();
+        return;
       }
-    }
+      this.playAttempt = attempt;
+      attempt.then(() => {
+        if (this.playAttempt !== attempt) return;
+        this.playAttempt = null;
+        if (this.muted || document.hidden) this.pauseMusic();
+        else this.fade();
+      }, () => {
+        // Let the next real interaction retry a blocked or interrupted request.
+        if (this.playAttempt === attempt) this.playAttempt = null;
+      });
+    } catch {}
+  }
+
+  pauseMusic() {
+    this.playAttempt = null;
+    cancelAnimationFrame(this.volumeFrame);
+    this.music?.pause();
+  }
+
+  setupEffects() {
+    this.initialized = true;
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
     try {
@@ -113,12 +94,8 @@ export class Soundtrack {
       return;
     }
     this.stopFireworks();
-    cancelAnimationFrame(this.volumeFrame);
-    this.unlocked = false;
-    if (this.music) {
-      this.music.muted = true;
-      this.music.pause();
-    }
+    if (this.music) this.music.muted = true;
+    this.pauseMusic();
     if (this.effectsGain) this.effectsGain.gain.value = 0;
   }
 
@@ -148,8 +125,7 @@ export class Soundtrack {
   syncVisibility() {
     if (document.hidden) {
       this.stopFireworks();
-      cancelAnimationFrame(this.volumeFrame);
-      this.music?.pause();
+      this.pauseMusic();
       try {
         this.context?.suspend()?.catch(() => {});
       } catch {}
