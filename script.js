@@ -1,5 +1,5 @@
 import config from './config.js?v=2027-pronouns-1';
-import { NightEffects } from './night.js?v=2027-playground-1';
+import { NightEffects } from './night.js?v=2027-playground-2';
 import { Soundtrack } from './audio.js?v=2027-fireworks-1';
 import { TinyCharacter } from './tiny-character.js?v=2';
 
@@ -132,14 +132,14 @@ function interactiveFireworkCue(event, pan, amount) {
   tryAudio(() => sound.firework(event, pan, amount, true));
 }
 
-function launchSkyFirework(event) {
+function launchSkyFirework(event, exactTarget = false) {
   if (document.hidden || (event.pointerType === 'mouse' && event.button !== 0)) return;
   if (event.target.closest('button, a, input, textarea, select, label, .goat-stage')) return;
   if (tinyActor.isPointOnTiny(event.clientX, event.clientY)) return;
 
   const pt = sky.relative(event.clientX, event.clientY);
   if (!motion.matches) {
-    sky.launchAt(pt.x, pt.y, { cue: interactiveFireworkCue });
+    sky.launchAt(pt.x, pt.y, { cue: interactiveFireworkCue, exactTarget });
   } else {
     interactiveFireworkCue('boom', clamp((pt.x / Math.max(1, sky.w)) * 2 - 1, -0.9, 0.9), 0.42);
   }
@@ -904,7 +904,7 @@ function final(local) {
   local.on($('#replay'), 'click', () => {
     go('intro');
   });
-  local.on(stage, 'pointerdown', launchSkyFirework, { passive: true });
+  local.on(stage, 'pointerdown', event => launchSkyFirework(event, true), { passive: true });
   local.on($('#final-firework-button'), 'click', () => {
     if (!motion.matches) sky.launchSalvo(interactiveFireworkCue);
     else interactiveFireworkCue('boom', 0, 0.45);

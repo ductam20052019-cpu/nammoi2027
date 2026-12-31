@@ -405,12 +405,16 @@ test('the final sky and fireworks button work by touch without firing on share o
   await page.clock.install({ time: new Date('2027-01-01T00:05:00+07:00') });
   await page.goto(url);
   await page.evaluate(async () => {
-    const { NightEffects } = await import('./night.js?v=2027-playground-1');
+    const { NightEffects } = await import('./night.js?v=2027-playground-2');
     const launchAt = NightEffects.prototype.launchAt;
     window.finalShots = [];
     NightEffects.prototype.launchAt = function (px, py, options) {
-      window.finalShots.push([px, py]);
-      return launchAt.call(this, px, py, options);
+      const launched = launchAt.call(this, px, py, options);
+      if (launched) {
+        const { x, y } = this.rockets.at(-1);
+        window.finalShots.push([x * this.w, y * this.h]);
+      }
+      return launched;
     };
   });
   await wakeTiny(page, true);
@@ -423,9 +427,9 @@ test('the final sky and fireworks button work by touch without firing on share o
   const shots = () => page.evaluate(() => window.finalShots);
   assert.equal(await page.locator('#final .firework-hint').textContent(), 'Chạm vào bầu trời để bắn pháo hoa!');
   const sky = await page.locator('#night').boundingBox();
-  await page.touchscreen.tap(sky.x + 46, sky.y + 90);
+  await page.touchscreen.tap(sky.x + 7, sky.y + 14);
   const [first] = await shots();
-  assert.ok(Math.abs(first[0] - 46) < 2 && Math.abs(first[1] - 90) < 2);
+  assert.ok(Math.abs(first[0] - 7) < 2 && Math.abs(first[1] - 14) < 2);
   await page.getByRole('button', { name: 'Gửi cho bạn bè' }).tap();
   assert.equal((await shots()).length, 1);
   await page.getByRole('button', { name: 'Bắn pháo hoa' }).tap();
@@ -629,7 +633,7 @@ test('interactive 2027 fireworks playground launches exact-coordinate and salvo 
   await page.clock.install({ time: new Date('2027-01-01T00:05:00+07:00') });
   await page.goto(url);
   await page.evaluate(async () => {
-    const { NightEffects } = await import('./night.js?v=2027-playground-1');
+    const { NightEffects } = await import('./night.js?v=2027-playground-2');
     window.launchedCoords = [];
     const origLaunchAt = NightEffects.prototype.launchAt;
     NightEffects.prototype.launchAt = function (px, py, opts) {

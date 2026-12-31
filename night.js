@@ -399,8 +399,8 @@ export class NightEffects {
     const maxRockets = this.lite ? 14 : 26;
     if (this.rockets.length >= maxRockets) this.rockets.shift();
 
-    const targetX = clamp(px / this.w, 0.04, 0.96);
-    const targetY = clamp(py / this.h, 0.06, 0.88);
+    const targetX = options.exactTarget ? clamp(px / this.w, 0, 1) : clamp(px / this.w, 0.04, 0.96);
+    const targetY = options.exactTarget ? clamp(py / this.h, 0, 1) : clamp(py / this.h, 0.06, 0.88);
     const pattern = this.nextPattern(options.pattern);
     const [color, accent] = this.pickFestivePair(pattern);
     const startX = clamp(targetX + random(-0.14, 0.14), 0.05, 0.95);
