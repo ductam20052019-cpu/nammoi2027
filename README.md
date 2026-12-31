@@ -7,10 +7,10 @@ Một câu chuyện giao thừa tương tác bằng HTML, CSS, Canvas và JavaSc
 Chạy lệnh sau từ thư mục gốc của bản mã đang theo nhánh `main` trên GitHub. Dùng cùng commit với bản đã xuất bản khi cần đối chiếu lỗi trên web.
 
 ```sh
-python -m http.server 4173 --bind 127.0.0.1
+python -m http.server 4174 --bind 127.0.0.1 --directory .
 ```
 
-Mở [Tiny trên máy](http://127.0.0.1:4173/). Trang tĩnh sử dụng ES modules và được phục vụ qua HTTP. Python chỉ dùng để xem thử trên máy.
+Mở [Tiny trên máy](http://127.0.0.1:4174/). Lệnh này phục vụ trực tiếp thư mục gốc đang mở trong terminal. Đồng bộ worktree đó với `main` trước khi đối chiếu với GitHub Pages. Nếu xem từ thư mục `dist`, chạy lại `node build.mjs` sau mỗi lần cập nhật để lấy JavaScript và tài nguyên mới.
 
 ## Kịch bản
 
@@ -50,7 +50,7 @@ Cảnh giao thừa luôn đếm từ 10 đến 1 và tạm dừng khi tab bị �
 
 ## Kiểm thử
 
-Chạy máy chủ local ở cổng 4173, rồi mở một terminal khác trong `wed2027`.
+Chạy trang xem thử ở cổng 4174, rồi mở một terminal khác trong cùng worktree.
 
 ```sh
 node --check config.js

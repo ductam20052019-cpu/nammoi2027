@@ -158,6 +158,8 @@ test('independent countdown on five simulated dates', { concurrency: 2 }, async 
       if (request.resourceType() === 'script') failedScripts.push(`${request.url()} ${request.failure()?.errorText}`);
     });
     assert.equal((await page.goto(url)).status(), 200);
+    assert.equal(await page.locator('#countdown-clock').count(), 1,
+      'Expected the current countdown source. Serve the current worktree root or rebuild dist before running this test.');
     await startTrace(page);
     assert.equal(await page.evaluate(() => new Date().toISOString()), new Date(date).toISOString());
     const wake = page.locator('#wake-tiny[data-ready="true"]');
