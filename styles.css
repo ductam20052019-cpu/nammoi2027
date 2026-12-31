@@ -25,6 +25,23 @@
 [hidden] {display:none!important}
 html {min-width:0;background:var(--midnight)}
 body {margin:0;color:var(--cream);font:400 1rem/1.62 var(--body);background:radial-gradient(ellipse at 50% 25%,var(--purple),transparent 69%),var(--midnight)}
+/* Keep interactive scenes free from accidental selection and image callouts. */
+html,body {
+  -webkit-user-select:none;
+  user-select:none;
+}
+img {
+  -webkit-user-drag:none;
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+/* Preserve native selection, editing, and copy/paste in every text field. */
+input,textarea,[contenteditable]:not([contenteditable="false"]) {
+  -webkit-user-select:text;
+  user-select:text;
+  -webkit-touch-callout:default;
+}
 button,input,textarea {font:inherit}
 button {cursor:pointer;touch-action:manipulation}
 button:disabled {cursor:default}
